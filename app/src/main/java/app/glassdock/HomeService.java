@@ -7,6 +7,8 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.SystemClock;
 import android.provider.Settings;
 import android.view.KeyEvent;
@@ -26,6 +28,8 @@ public class HomeService extends AccessibilityService {
 
     private final Logic.Brake brake = new Logic.Brake();
     private final Set<String> homes = new HashSet<>();
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private boolean provisioned;
 
     @Override
     protected void onServiceConnected() {
@@ -51,12 +55,17 @@ public class HomeService extends AccessibilityService {
     @Override
     protected boolean onKeyEvent(KeyEvent e) {
         if (e.getKeyCode() != KeyEvent.KEYCODE_HOME || !ready()) return false;
-        if (e.getAction() == KeyEvent.ACTION_UP && !e.isCanceled()) goHome();
+        // Android waits half a second for this answer and then opens its own home screen. So answer first, act after.
+        if (e.getAction() == KeyEvent.ACTION_DOWN && e.getRepeatCount() == 0) main.post(this::goHome);
         return true;
     }
 
+    /** False only during the TV's first setup, which must not be interrupted. Once true it stays true. */
     private boolean ready() {
-        return Settings.Global.getInt(getContentResolver(), Settings.Global.DEVICE_PROVISIONED, 1) == 1;
+        if (!provisioned) {
+            provisioned = Settings.Global.getInt(getContentResolver(), Settings.Global.DEVICE_PROVISIONED, 1) == 1;
+        }
+        return provisioned;
     }
 
     private void goHome() {
