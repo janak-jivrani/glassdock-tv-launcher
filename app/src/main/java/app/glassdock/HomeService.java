@@ -47,6 +47,8 @@ public class HomeService extends AccessibilityService {
         warning = true;
         showBanner("The TV turns off in 1 minute", "Press any button to keep it on.");
     };
+    private long lastHome;
+    private final Runnable holding = () -> DockActivity.ask("Control Center");
     private final Runnable off = () -> {
         setSleep(0);
         performGlobalAction(GLOBAL_ACTION_LOCK_SCREEN);
@@ -146,7 +148,13 @@ public class HomeService extends AccessibilityService {
         }
         if (e.getKeyCode() != KeyEvent.KEYCODE_HOME || !ready()) return false;
         // Android waits half a second for this answer and then opens its own home screen. So answer first, act after.
-        if (e.getAction() == KeyEvent.ACTION_DOWN && e.getRepeatCount() == 0) main.post(this::goHome);
+        if (e.getAction() == KeyEvent.ACTION_DOWN && e.getRepeatCount() == 0) {
+            main.post(this::goHome);
+            main.postDelayed(holding, 700);
+            boolean twice = e.getEventTime() - lastHome < 450;
+            lastHome = twice ? 0 : e.getEventTime();
+            if (twice) main.post(() -> DockActivity.ask("Recent apps"));
+        } else if (e.getAction() == KeyEvent.ACTION_UP) main.removeCallbacks(holding);
         return true;
     }
 

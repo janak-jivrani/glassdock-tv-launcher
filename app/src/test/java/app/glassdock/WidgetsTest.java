@@ -13,7 +13,7 @@ import java.util.TimeZone;
 public class WidgetsTest {
     /** Drawn or measured by DockActivity, so they have no text of their own. */
     private static final List<String> DRAWN = Arrays.asList("clock", "calendar", "date", "world", "moon", "binary",
-            "system", "memory", "storage", "network", "uptime", "apps", "android", "model", "screen", "cores");
+            "system", "memory", "storage", "network", "uptime", "apps", "android", "model", "screen", "cores", "playing");
 
     @Test public void galleryIsLargeAndEveryWidgetShowsSomethingEveryDay() {
         assertTrue("" + Widgets.all().size(), Widgets.all().size() >= 50);
@@ -32,6 +32,16 @@ public class WidgetsTest {
                 assertFalse(id, t[0].isEmpty());
             }
         }
+    }
+
+    @Test public void clockChangesWhereItStands() {
+        List<String> ids = Arrays.asList("calendar", "clock", "system");
+        assertEquals(Arrays.asList("calendar", "time", "system"), Widgets.withClock(ids, 1));
+        assertEquals(Arrays.asList("calendar", "clock", "time", "system"), Widgets.withClock(ids, 2));
+        assertEquals(ids, Widgets.withClock(Widgets.withClock(ids, 2), 0));
+        assertEquals(Arrays.asList("time", "system"), Widgets.withClock(Arrays.asList("system"), 1));
+        for (int style = 0; style < 3; style++) assertEquals(style, Widgets.clockStyle(Widgets.withClock(ids, style)));
+        assertEquals(-1, Widgets.clockStyle(Arrays.asList("system")));
     }
 
     @Test public void savedListSurvivesJunk() {

@@ -7,11 +7,16 @@ import android.graphics.Canvas;
 import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Path;
+import android.graphics.Picture;
 import android.graphics.RadialGradient;
 import android.graphics.RectF;
 import android.graphics.Shader;
 
 import java.io.File;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Locale;
 
 /** Wallpapers painted in code, so they cost no download. Each has a light and a dark version. */
 final class Wallpapers {
@@ -32,13 +37,114 @@ final class Wallpapers {
             {{0xFFD9F4FF, 0xFF6FCBF2, 0xFF7FE3D4, 0xFFA9B8FF}, {0xFF031420, 0xFF0B6C9C, 0xFF0D8579, 0xFF2C3BA0}},
             {{0xFFF6E3FF, 0xFFD59BFF, 0xFFFF9CCB, 0xFF9DB1FF}, {0xFF12061F, 0xFF6B1FA3, 0xFFA81F69, 0xFF2D36A6}}};
 
+    /** Moves through the day by itself, on the shapes of the first painting. */
+    static final String DYNAMIC = "dynamic";
+    private static final double[] HOURS = {0, 5, 6.5, 9, 16, 18.5, 20.5, 24};
+    private static final int[] NIGHT = COLOURS[0][1], DAY = COLOURS[0][0],
+            DAWN = {0xFF6C7FC4, 0xFFFFC9A3, 0xFFE9A7A8, 0xFF3B4E93}, DUSK = {0xFF3E3A78, 0xFFFF9A6B, 0xFFD9768A, 0xFF2A2458};
+    private static final int[][] SKIES = {NIGHT, NIGHT, DAWN, DAY, DAY, DUSK, NIGHT, NIGHT};
+
     private Wallpapers() {
+    }
+
+    /** The four colours of the dynamic wallpaper at an hour from 0 to 24. */
+    static int[] sky(double hour) {
+        int i = 0;
+        while (i < HOURS.length - 2 && hour >= HOURS[i + 1]) i++;
+        float part = (float) ((hour - HOURS[i]) / (HOURS[i + 1] - HOURS[i]));
+        int[] out = new int[4];
+        for (int k = 0; k < 4; k++) out[k] = Logic.mix(SKIES[i][k], SKIES[i + 1][k], Math.max(0, Math.min(1, part)));
+        return out;
+    }
+
+    /** Which half hour of the day it is; the dynamic wallpaper is painted anew for each. */
+    static int step() {
+        java.util.Calendar now = java.util.Calendar.getInstance();
+        return now.get(java.util.Calendar.HOUR_OF_DAY) * 2 + now.get(java.util.Calendar.MINUTE) / 30;
+    }
+
+    /** A picture from the owner's folder of wallpapers, by file name; and a place whose pictures follow the day. */
+    static final String FILE = "file:", SET = "set:";
+
+    static File folder(Context c) {
+        return new File(c.getExternalFilesDir(null), "wallpapers");
+    }
+
+    /** The picture files in the owner's folder, in the order of their names. */
+    static List<String> files(Context c) {
+        List<String> out = new ArrayList<>();
+        folder(c).mkdirs();   // made by the app itself, else Android lets only ADB read what is copied in
+        String[] names = folder(c).list();
+        if (names != null) for (String n : names) if (n.toLowerCase(Locale.ROOT).matches(".*\\.(jpe?g|png|webp)")) out.add(n);
+        Collections.sort(out);
+        return out;
+    }
+
+    /** "07 Golden Gate Day.jpg" is shown as "Golden Gate Day". */
+    static String title(String file) {
+        return file.replaceFirst("\\.[^.]*$", "").replaceFirst("^\\d+\\s+", "");
+    }
+
+    /** The version for dark mode, "Sonoma Dark" for "Sonoma"; the picture itself when there is none. */
+    static String night(List<String> files, String file) {
+        for (String f : files) if (title(f).equals(title(file) + " Dark")) return f;
+        return file;
+    }
+
+    /** Whether a file is only the dark version of another one. */
+    static boolean isNight(List<String> files, String file) {
+        for (String f : files) if (title(file).equals(title(f) + " Dark")) return true;
+        return false;
+    }
+
+    /** Places that have at least a picture called Day, one called Evening and one called Night. */
+    static List<String> sets(List<String> files) {
+        List<String> titles = new ArrayList<>(), out = new ArrayList<>();
+        for (String f : files) titles.add(title(f));
+        for (String t : titles) {
+            String place = t.endsWith(" Day") ? t.substring(0, t.length() - 4) : "";
+            if (!place.isEmpty() && titles.contains(place + " Evening") && titles.contains(place + " Night")) out.add(place);
+        }
+        return out;
+    }
+
+    /** The picture of a place for an hour of the day, or null when it is gone. */
+    static String pick(List<String> files, String place, double hour) {
+        String[] wanted = hour < 5.5 || hour >= 20 ? new String[]{"Night"} : hour < 9 ? new String[]{"Morning", "Sunrise", "Day"}
+                : hour < 17 ? new String[]{"Day"} : hour < 18.5 ? new String[]{"Sunset", "Evening"} : new String[]{"Evening"};
+        for (String w : wanted) for (String f : files) if (title(f).equals(place + " " + w)) return f;
+        return null;
+    }
+
+    static boolean changes(String choice) {
+        return choice.equals(DYNAMIC) || choice.startsWith(SET);
+    }
+
+    /** A small rounded copy of a picture for the list; null when it cannot be read. */
+    static Bitmap small(Context c, String file) {
+        Bitmap b = THUMBS.get(file);
+        if (b != null) return b;
+        BitmapFactory.Options o = new BitmapFactory.Options();
+        o.inSampleSize = 8;
+        Bitmap full = BitmapFactory.decodeFile(new File(folder(c), file).getPath(), o);
+        if (full == null) return null;
+        b = Bitmap.createBitmap(92, 92, Bitmap.Config.ARGB_8888);
+        Canvas to = new Canvas(b);
+        Path shape = new Path();
+        shape.addRoundRect(0, 0, 92, 92, 23, 23, Path.Direction.CW);
+        to.clipPath(shape);
+        float w = 46f * full.getWidth() / full.getHeight();
+        to.drawBitmap(full, null, new RectF(46 - w, 0, 46 + w, 92), new Paint(Paint.FILTER_BITMAP_FLAG));
+        full.recycle();
+        THUMBS.put(file, b);
+        return b;
     }
 
     /** The saved choice; without one, the owner's copied-in picture if there is any, else the first painting. */
     static String choice(Context c) {
         boolean own = new File(c.getExternalFilesDir(null), "wallpaper-light.jpg").exists();
         String saved = c.getSharedPreferences("dock_home", Context.MODE_PRIVATE).getString("wallpaper", own ? "own" : IDS[0]);
+        if (saved.startsWith(FILE) && !new File(folder(c), saved.substring(FILE.length())).exists()) saved = own ? "own" : IDS[0];
         return saved.equals("own") && !own ? IDS[0] : saved;
     }
 
@@ -46,6 +152,10 @@ final class Wallpapers {
     static void draw(Context context, Canvas c, String choice, boolean dark) {
         Bitmap own = choice.equals("own") ? picture(context, dark ? "wallpaper-dark.jpg" : "wallpaper-light.jpg")
                 : choice.equals("picked") ? picture(context, "wallpaper-picked.jpg") : null;
+        String file = choice.startsWith(FILE) ? choice.substring(FILE.length()) : choice.startsWith(SET)
+                ? pick(files(context), choice.substring(SET.length()), step() / 2.0) : null;
+        if (file != null && dark && choice.startsWith(FILE)) file = night(files(context), file);
+        if (file != null) own = picture(context, "wallpapers/" + file);
         if (own == null) {
             paint(c, choice, dark);
             return;
@@ -72,9 +182,33 @@ final class Wallpapers {
         }
     }
 
+    private static final java.util.Map<String, Bitmap> THUMBS = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** Frees the small pictures; they are made again when the list opens. */
+    static void forget() {
+        THUMBS.clear();
+    }
+
+    /** A small rounded picture of a painting for the list of wallpapers. */
+    static Bitmap thumb(String id, boolean dark) {
+        Bitmap b = THUMBS.get(id + dark);
+        if (b != null) return b;
+        Picture full = new Picture();
+        paint(full.beginRecording(1920, 1080), id, dark);
+        full.endRecording();
+        b = Bitmap.createBitmap(92, 92, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(b);
+        Path shape = new Path();
+        shape.addRoundRect(0, 0, 92, 92, 23, 23, Path.Direction.CW);
+        c.clipPath(shape);
+        c.drawPicture(full, new RectF(-36, 0, 128, 92));
+        THUMBS.put(id + dark, b);
+        return b;
+    }
+
     static void paint(Canvas c, String id, boolean dark) {
         int at = Math.max(0, java.util.Arrays.asList(IDS).indexOf(id));
-        int[] k = COLOURS[at][dark ? 1 : 0];
+        int[] k = id.equals(DYNAMIC) ? sky(step() / 2.0) : COLOURS[at][dark ? 1 : 0];
         int w = c.getWidth(), h = c.getHeight();
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.DITHER_FLAG);
         if (at >= 6) {

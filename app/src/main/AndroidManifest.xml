@@ -42,6 +42,9 @@
             <action android:name="android.settings.BLUETOOTH_SETTINGS" />
         </intent>
         <intent>
+            <action android:name="com.google.android.intent.action.CONNECT_INPUT" />
+        </intent>
+        <intent>
             <action android:name="android.settings.SYNC_SETTINGS" />
         </intent>
         <intent>
@@ -112,6 +115,17 @@
             <meta-data
                 android:name="android.accessibilityservice"
                 android:resource="@xml/home_service" />
+        </service>
+
+        <!-- Notifications and Now Playing. Runs only after the owner allows it on the TV's own page. -->
+        <service
+            android:name=".Notices"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
         </service>
 
         <activity

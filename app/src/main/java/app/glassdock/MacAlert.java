@@ -32,6 +32,7 @@ final class MacAlert extends Dialog {
     private final float dp;
     private final int fg, dim, fill;
     private final Typeface regular, medium, semibold;
+    private final ImageView icon;
     private View first;
     private static MacAlert open;
 
@@ -51,7 +52,7 @@ final class MacAlert extends Dialog {
         GradientDrawable glass = round(dark ? 0xF02A2A2E : 0xF2F4F4F7, 26);
         glass.setStroke(px(1), dark ? 0x40FFFFFF : 0xCCFFFFFF);
         box.setBackground(glass);
-        ImageView icon = new ImageView(c);
+        icon = new ImageView(c);
         icon.setImageResource(R.drawable.icon);
         add(icon, px(44), px(44), 0);
         add(text(title, 16, semibold, fg), -1, -2, 10);
@@ -62,6 +63,12 @@ final class MacAlert extends Dialog {
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
         getWindow().setDimAmount(0.35f);
         setContentView(box);
+    }
+
+    /** Shows a menu icon instead of the app's own. */
+    MacAlert icon(String glyph) {
+        icon.setImageBitmap(Glyphs.tile(glyph));
+        return this;
     }
 
     private int px(float v) {
@@ -93,12 +100,8 @@ final class MacAlert extends Dialog {
 
     /** Cancel on the left, the action on the right, as on a desktop. */
     private View buttons(String action, Runnable then) {
-        return buttons("Cancel", null, action, then);
-    }
-
-    private View buttons(String other, Runnable otherwise, String action, Runnable then) {
         LinearLayout row = new LinearLayout(getContext());
-        TextView cancel = button(other, otherwise), ok = button(action, then);
+        TextView cancel = button("Cancel", null), ok = button(action, then);
         row.addView(cancel, new LinearLayout.LayoutParams(0, px(34), 1));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, px(34), 1);
         lp.leftMargin = px(8);
@@ -111,23 +114,17 @@ final class MacAlert extends Dialog {
         TextView b = text(label, 13, medium, fg);
         b.setId(View.generateViewId());
         StateListDrawable back = new StateListDrawable();
-        back.addState(new int[]{android.R.attr.state_focused}, round(0xFF0A84FF, 17));
+        back.addState(new int[]{android.R.attr.state_focused}, round(Look.accent, 17));
         back.addState(new int[0], round(fill, 17));
         b.setBackground(back);
         b.setFocusable(true);
         b.setClickable(true);
-        b.setOnFocusChangeListener((v, on) -> b.setTextColor(on ? 0xFFFFFFFF : fg));
+        b.setOnFocusChangeListener((v, on) -> b.setTextColor(on ? Look.ink : fg));
         b.setOnClickListener(v -> {
             dismiss();
             if (then != null) then.run();
         });
         return b;
-    }
-
-    /** Only a message; the action button has the focus. */
-    void tell(String other, Runnable otherwise, String action, Runnable then) {
-        first = buttons(other, otherwise, action, then);
-        show();
     }
 
     void askText(String hint, String action, Consumer<String> then) {
@@ -141,7 +138,7 @@ final class MacAlert extends Dialog {
         field.setFilters(new InputFilter[]{new InputFilter.LengthFilter(90)});
         field.setPadding(px(12), 0, px(12), 0);
         GradientDrawable ring = round(fill, 9);
-        ring.setStroke(px(2), 0xFF0A84FF);
+        ring.setStroke(px(2), Look.accent);
         StateListDrawable back = new StateListDrawable();
         back.addState(new int[]{android.R.attr.state_focused}, ring);
         back.addState(new int[0], round(fill, 9));
@@ -188,10 +185,6 @@ final class MacAlert extends Dialog {
     protected void onStop() {
         if (open == this) open = null;
         super.onStop();
-    }
-
-    static boolean isOpen() {
-        return open != null;
     }
 
     /** Closes the alert on screen, if any: another screen is coming to the front. */
@@ -277,12 +270,12 @@ final class MacAlert extends Dialog {
             for (int i = 0; i < 3; i++) {
                 boolean on = isFocused() && i == at;
                 r.set(i * (w + gap), px(14), i * (w + gap) + w, h - px(14));
-                p.setColor(on ? 0xFF0A84FF : fill);
+                p.setColor(on ? Look.accent : fill);
                 c.drawRoundRect(r, px(9), px(9), p);
                 p.setTypeface(medium);
                 p.setTextSize(px(16));
                 p.setTextAlign(Paint.Align.CENTER);
-                p.setColor(on ? 0xFFFFFFFF : fg);
+                p.setColor(on ? Look.ink : fg);
                 c.drawText(shown[i], r.centerX(), r.centerY() + px(6), p);
                 if (on) {
                     p.setTextSize(px(9));

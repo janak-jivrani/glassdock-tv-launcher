@@ -35,7 +35,7 @@ final class Widgets {
     }
 
     static {
-        add(0, "clock", "Clock", "time", "Digital clock", "world", "Four world clocks", "words", "Time in words",
+        add(0, "clock", "Analog clock", "time", "Digital clock", "world", "Four world clocks", "words", "Time in words",
                 "utc", "UTC time", "binary", "Binary clock", "greeting", "Greeting");
         add(1, "calendar", "Calendar", "date", "Date", "weekday", "Weekday", "month", "Month", "week", "Week number",
                 "dayofyear", "Day of the year", "quarter", "Quarter", "season", "Season", "moon", "Moon phase",
@@ -47,7 +47,7 @@ final class Widgets {
                 "newmoon", "New moon", "midnight", "Midnight");
         add(4, "system", "Memory and storage", "memory", "Memory", "storage", "Storage", "network", "Network",
                 "uptime", "Time since restart", "apps", "Installed apps", "android", "Android version",
-                "model", "TV model", "screen", "Screen", "cores", "Processor cores");
+                "model", "TV model", "screen", "Screen", "cores", "Processor cores", "playing", "Now Playing");
         add(5, "thought", "Thought of the day", "word", "Word of the day", "tip", "Remote tip", "dice", "Daily dice",
                 "coin", "Daily coin flip", "lucky", "Lucky number", "animal", "Zodiac year", "zodiac", "Star sign");
         for (String zone : new String[]{"Asia/Kolkata", "Europe/London", "Europe/Paris", "Europe/Berlin",
@@ -65,9 +65,34 @@ final class Widgets {
         return new ArrayList<>(NAMES.keySet());
     }
 
+    /** The name of the group a widget belongs to, whose icon it shows in lists. */
+    static String group(String id) {
+        Integer group = GROUP.get(id);
+        return group != null ? GROUPS[group] : id.startsWith("note:") ? "Note" : id.startsWith("count:") ? "Countdown"
+                : "World clocks";
+    }
+
     static List<String> inGroup(int group) {
         List<String> out = new ArrayList<>();
         for (Map.Entry<String, Integer> e : GROUP.entrySet()) if (e.getValue() == group) out.add(e.getKey());
+        return out;
+    }
+
+    /** 0 analog, 1 digital, 2 both, -1 neither. */
+    static int clockStyle(List<String> ids) {
+        boolean analog = ids.contains("clock"), digital = ids.contains("time");
+        return analog && digital ? 2 : digital ? 1 : analog ? 0 : -1;
+    }
+
+    /** The same widgets with the clock changed where it stands, or put first if there was none. */
+    static List<String> withClock(List<String> ids, int style) {
+        List<String> out = new ArrayList<>(ids);
+        int a = out.indexOf("clock"), d = out.indexOf("time");
+        int at = a < 0 ? Math.max(d, 0) : d < 0 ? a : Math.min(a, d);
+        out.remove("clock");
+        out.remove("time");
+        if (style != 0) out.add(at, "time");
+        if (style != 1) out.add(at, "clock");
         return out;
     }
 

@@ -41,7 +41,7 @@ final class Spotlight extends Dialog {
     static final int ROWS = 5;
     private static Spotlight open;
 
-    /** One line of the results. The mark is drawn when there is no icon. */
+    /** One line of the results. */
     static final class Hit {
         final String label, kind;
         final Bitmap icon;
@@ -90,7 +90,7 @@ final class Spotlight extends Dialog {
         field.setSingleLine();
         if (Build.VERSION.SDK_INT >= 29) {
             GradientDrawable cursor = new GradientDrawable();
-            cursor.setColor(0xFF0A84FF);
+            cursor.setColor(Look.accent);
             cursor.setSize(px(2), 0);
             field.setTextCursorDrawable(cursor);
         }
@@ -308,22 +308,15 @@ final class Spotlight extends Dialog {
                 float top = (2 + i * ROW) * dp, mid = top + ROW * dp / 2;
                 boolean on = i == at;
                 if (on) {
-                    p.setColor(0xFF0A84FF);
+                    p.setColor(Look.accent);
                     r.set(8 * dp, top + dp, w - 8 * dp, top + (ROW - 1) * dp);
                     c.drawRoundRect(r, 12 * dp, 12 * dp, p);
                 }
                 float size = 26 * dp, left = 16 * dp;
-                if (hit.icon != null) {
-                    float pad = size * DockActivity.Icons.PAD / DockActivity.Icons.CORE;
-                    r.set(left - pad, mid - size / 2 - pad, left + size + pad, mid + size / 2 + pad);
-                    p.setColor(0xFF000000);
-                    c.drawBitmap(hit.icon, null, r, p);
-                } else {
-                    p.setColor(on ? 0x40FFFFFF : 0xFFFF9500);
-                    r.set(left, mid - size / 2, left + size, mid + size / 2);
-                    c.drawRoundRect(r, 7 * dp, 7 * dp, p);
-                    text(c, "=", left + size / 2, mid, 17, medium, 0xFFFFFFFF, Paint.Align.CENTER);
-                }
+                float pad = size * DockActivity.Icons.PAD / DockActivity.Icons.CORE;
+                r.set(left - pad, mid - size / 2 - pad, left + size + pad, mid + size / 2 + pad);
+                p.setColor(0xFF000000);
+                if (hit.icon != null) c.drawBitmap(hit.icon, null, r, p);
                 String kind = Text.t(hit.kind);
                 text(c, kind, w - 20 * dp, mid, 12, regular, on ? 0xCCFFFFFF : dim, Paint.Align.RIGHT);
                 float room = w - 20 * dp - p.measureText(kind) - 14 * dp - 52 * dp;

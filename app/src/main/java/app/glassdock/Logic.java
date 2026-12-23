@@ -58,6 +58,44 @@ final class Logic {
         return new float[]{left, top, size};
     }
 
+    /** The same beside a Dock that stands at the left (1) or the right (2): a little smaller and moved away from it. */
+    static float[] widget(int i, int count, int side) {
+        float[] at = widget(i, count);
+        if (side == 0) return at;
+        float k = 0.88f, x = side == 1 ? 1920 * (1 - k) - 14 : 14;
+        return new float[]{x + at[0] * k, 560 + (at[1] - 462) * k, at[2] * k};
+    }
+
+    /**
+     * The same in one of nine places: 0 the centre, then clockwise from the top left. At the left and the right the
+     * widgets stand in columns instead of rows. {@code scale} makes them smaller.
+     */
+    static float[] widget(int i, int count, int side, int place, float scale) {
+        if (place == 0) {
+            float[] at = widget(i, count, side);
+            float x = side == 0 ? 960 : side == 1 ? 1920 * 0.56f - 14 : 14 + 1920 * 0.44f, y = side == 0 ? 462 : 560;
+            return new float[]{x + (at[0] - x) * scale, y + (at[1] - y) * scale, at[2] * scale};
+        }
+        int across = place == 1 || place == 7 || place == 8 ? 0 : place == 2 || place == 6 ? 1 : 2;
+        int down = place <= 3 ? 0 : place == 4 || place == 8 ? 1 : 2;
+        int cols = across != 1 ? count <= 2 ? 1 : count <= 6 ? 2 : count <= 9 ? 3 : 4
+                : count <= 4 ? count : Math.max(4, (count + 1) / 2);
+        int rows = (count + cols - 1) / cols;
+        float left = side == 1 ? 250 : 60, right = side == 2 ? 1670 : 1860, top = 92, bottom = side == 0 ? 790 : 1040;
+        float gap = 28, size = Math.min(400 * scale, Math.min((right - left - (cols - 1) * gap) / cols,
+                (bottom - top - (rows - 1) * gap) / rows));
+        int row = i / cols, inRow = Math.min(cols, count - row * cols);
+        float wide = inRow * size + (inRow - 1) * gap, high = rows * size + (rows - 1) * gap;
+        return new float[]{left + (right - left - wide) * across / 2 + i % cols * (size + gap),
+                top + (bottom - top - high) * down / 2 + row * (size + gap), size};
+    }
+
+    /** The size of the Dock's parts, as wished or as much smaller as {@code n} magnified icons need to fit. */
+    static float dockScale(float wish, int n, float mag, int side) {
+        float length = n * 108 + 26 + 44 + 92 * mag * 2.32f;
+        return Math.min(wish, (side == 0 ? 1880 : 990) / length);
+    }
+
     /** Whether a window belongs to another home screen that GlassDock should replace. */
     static boolean replaces(String pkg, String cls, Collection<String> homes) {
         return pkg != null && cls != null && homes.contains(pkg + "/" + cls);

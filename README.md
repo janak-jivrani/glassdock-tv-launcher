@@ -4,7 +4,7 @@
 
 ### A macOS-style home screen for Android TV and Google TV
 
-A magnifying glass Dock, 80 desktop widgets, Mac-style search, a screen saver, and light and dark mode.<br>
+A magnifying glass Dock, Control Center, 80 desktop widgets, Mac-style search, folders, and light and dark mode.<br>
 **No ads. No sponsored rows. No tracking. No internet permission. Under 1 MB.**
 
 [![Release](https://img.shields.io/github/v/release/janak-jivrani/glassdock-tv-launcher?label=download&color=0A84FF)](https://github.com/janak-jivrani/glassdock-tv-launcher/releases/latest)
@@ -33,7 +33,7 @@ Most TV home screens are built around adverts and suggestions. GlassDock shows y
 | --- | --- |
 | 🚫 **No ads** | No banners, no sponsored rows, no "recommended for you" |
 | 🔒 **Private by design** | Without internet permission, the app cannot send anything anywhere |
-| 🪶 **Light** | An APK under 1 MB and about 45 MB of memory on its home screen, measured on a TV with 1.8 GB |
+| 🪶 **Light** | An APK under 1 MB and about 70 MB of memory on its home screen, measured on a TV with 1.9 GB |
 | 🏠 **Stays your home screen** | A helper brings you back to GlassDock when the TV's own home screen opens |
 | ↩️ **Easy to undo** | It never removes or disables the TV's own home screen |
 
@@ -42,12 +42,29 @@ Most TV home screens are built around adverts and suggestions. GlassDock shows y
 ### 🖥️ Dock and apps
 
 - **Magnifying Dock.** Icons grow around the one in focus. It holds up to 12 apps, and a dot marks the apps you have opened.
+- **Your kind of Dock.** Three sizes, three strengths of magnification, at the bottom, left or right, and hidden when you do not use it.
 - **All apps** in a grid: press Up.
+- **Folders.** Group apps under any name, such as Movies or News.
+- **Recent apps.** Press Home twice for a row of the apps you opened last.
+- **App lock.** Ask for a PIN before chosen apps. It covers apps opened from GlassDock and keeps small children out. It is no full parental control: other ways into an app, such as the TV's own settings, stay open.
 - **App options.** Hold OK on an app to open it, move it, add it to or remove it from the Dock, see its App info or Play Store page, or uninstall it.
 - **HDMI and other inputs** in the Dock.
 - **Close apps.** One press closes all on Android 13 and older. Android 14 leaves that to the system, so there each app leads to its Force stop page.
 
 ![All apps](docs/apps.png)
+
+### 🎛️ Control Center
+
+Hold **Home**, or hold OK on the Apps, Inputs or Settings icon:
+
+- **Volume slider**, dark mode and sleep timer, without leaving the panel.
+- **Wi-Fi and Bluetooth** show their state and open the TV's page. Android does not let apps switch them.
+- **Now Playing** with cover, pause and skip.
+- **Notifications** in a list of their own, with banners. Press Right to clear one.
+
+Now Playing and notifications are **off until you allow them** in Settings > Notifications. GlassDock does not store them.
+
+![Control Center](docs/control.png)
 
 ### 🔍 Search, as on a Mac
 
@@ -66,7 +83,7 @@ Put up to 14 on screen, in any mix:
 
 | Group | Examples |
 | --- | --- |
-| Time | Clock with a sweeping second hand, digital clock, binary clock, time in words |
+| Time | Analog clock with a sweeping second hand, digital clock, binary clock, time in words |
 | Calendar | Month, week number, season, moon phase, next leap year |
 | Progress | How much of the day, week, month, year or decade has passed |
 | Countdowns | Weekend, New Year, Christmas, full moon |
@@ -74,16 +91,24 @@ Put up to 14 on screen, in any mix:
 | Fun | Thought of the day, word of the day, daily dice, star sign |
 | World clocks | Cities around the world, one by one or four together |
 
+**Analog, digital or both:** switch the clock in Settings > Widgets > Clock style.
+
+**Place them** in the centre, along an edge or in a corner, in three sizes.
+
 **Make your own:** a note, a countdown to any day, or a clock for any city.
 
 ### 🎨 Looks
 
 - **Liquid glass.** Panels bend and soften the wallpaper behind them on Android 13 and newer. Older versions get frosted panels.
-- **Light, dark or automatic.**
-- **Ten wallpapers**, each with a light and a dark version, or any picture on the TV.
-- **macOS-style alerts, menus and banners**, and a shimmer while icons load.
+- **Light, dark or automatic**, with eight accent colours.
+- **Ten wallpapers**, each with a light and a dark version, and a dynamic one that follows the sky from morning to night.
+- **Your own wallpapers.** Pick any picture on the TV, or [bring a whole folder](#your-own-wallpapers).
+- **Interface sounds**, if you like them. They are off at first.
+- **macOS-style icons, alerts, menus and banners**, and a shimmer while icons load.
 
 ![Settings in dark mode](docs/settings.png)
+
+![Widgets in a corner, the Dock at the side](docs/side.png)
 
 ### 🌙 Screen saver and sleep timer
 
@@ -96,11 +121,10 @@ Put up to 14 on screen, in any mix:
 
 - **English, हिन्दी and ગુજરાતી.** GlassDock follows the TV's language, or the one you choose. The Hindi and Gujarati texts have not been checked by native speakers yet, so corrections are very welcome.
 - **Screen readers.** Every item is announced with its name and position, such as "Netflix, 2 of 12".
-- **A short guide** on the first start. Settings > Help shows it again.
 
 ### ⚙️ The TV's own settings stay within reach
 
-Wi-Fi, picture, sound, Bluetooth, storage, accounts, accessibility, date and time, updates and more. GlassDock lists only the pages your TV has.
+Wi-Fi, picture, sound, Bluetooth, storage, accounts, accessibility, date and time, updates and more. GlassDock lists only the pages your TV has. **About this TV** shows model, processor, memory and storage at a glance.
 
 ## Remote control
 
@@ -110,9 +134,13 @@ Wi-Fi, picture, sound, Bluetooth, storage, accounts, accessibility, date and tim
 | Up | Show all apps |
 | Down | Search |
 | OK | Open |
-| Hold OK, or Menu | App options |
+| Hold OK, or Menu | App options; Control Center on the Apps, Inputs and Settings icons |
 | Back | Close a panel |
 | Home | Back to GlassDock |
+| Home twice | Recent apps |
+| Hold Home | Control Center |
+
+With the Dock at the left or right, the arrows turn with it: towards the centre shows all apps, towards the edge opens search.
 
 ## Install
 
@@ -156,6 +184,20 @@ scripts/install.sh <tv-ip>:<port> light.jpg dark.jpg
 
 An APK you build yourself has a different signature from the download. Android asks you to uninstall one before installing the other, which resets your Dock and widgets.
 
+### Your own wallpapers
+
+Copy JPG, PNG or WebP files into GlassDock's folder. They then take the place of the painted wallpapers in Settings > Wallpaper:
+
+```bash
+adb push my-pictures/. /sdcard/Android/data/app.glassdock/files/wallpapers/
+```
+
+Open Settings > Wallpaper once before you copy, so that GlassDock makes the folder. File names become the names in the list, and three kinds of names do more:
+
+- `Lake.jpg` and `Lake Dark.jpg`: the second is used in dark mode.
+- `Coast Day.jpg`, `Coast Evening.jpg` and `Coast Night.jpg` (also `Morning`, `Sunrise`, `Sunset`): one wallpaper that changes with the day.
+- A number in front, as in `01 Lake.jpg`, sets the order and is not shown.
+
 **Turn debugging off again when you are done.**
 
 ### Remove
@@ -173,6 +215,7 @@ GlassDock has **no internet permission**, no analytics and no accounts.
 | Permission | Why |
 | --- | --- |
 | Accessibility helper | Answers the Home key, notices when the TV's own home screen opens, and runs the sleep timer. It cannot read the screen. |
+| Notification access | Optional, off at first. Shows notifications and what is playing. |
 | `WRITE_SECURE_SETTINGS` | Optional, granted over ADB. Switches the helper back on if Android drops it, and selects the screen saver. |
 | `REQUEST_DELETE_PACKAGES` | Opens Android's own uninstall question. |
 | `KILL_BACKGROUND_PROCESSES` | Closes apps on Android 13 and older. |
@@ -204,6 +247,12 @@ Choose it in Settings > Screen saver. Then check that **Stay awake** is off in t
 <summary><b>The sleep timer says it needs the helper.</b></summary>
 
 Turn on **GlassDock Home button** in the TV's Settings > Accessibility. The timer needs Android 9 or newer.
+</details>
+
+<details>
+<summary><b>I forgot the PIN of the app lock.</b></summary>
+
+Clear GlassDock's data in the TV's Settings > Apps, or run `adb shell pm clear app.glassdock`. That also resets your Dock, widgets, folders and wallpapers. Then turn on **GlassDock Home button** in Accessibility again.
 </details>
 
 <details>
@@ -250,6 +299,11 @@ Android draws its own uninstall and permission questions. An app cannot restyle 
 | `Wallpapers.java` | The painted wallpapers |
 | `SaverService.java`, `SaverActivity.java`, `Saver.java` | The screen saver |
 | `Spotlight.java` | Search |
+| `Sheet.java`, `Glass.java` | The glass windows, base of the next five |
+| `ControlCenter.java`, `NoticeCenter.java`, `Switcher.java`, `About.java`, `PinPad.java` | Control Center, notifications, recent apps, About, PIN |
+| `Notices.java` | Notification access and what is playing |
+| `Folders.java`, `Lock.java`, `Look.java`, `Sounds.java` | Folders, app lock, accent colour, sounds |
+| `Glyphs.java` | The icons of menus and search |
 | `MacAlert.java` | Alerts with text and date fields |
 | `HomeService.java` | The Home button helper and the sleep timer |
 | `Text.java`, `res/values-*/phrases.xml` | Translations |
