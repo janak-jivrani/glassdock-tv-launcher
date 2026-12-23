@@ -160,6 +160,20 @@ public class DockActivity extends Activity {
 
     /** The one home screen alive. Android keeps one started as an app apart from one started by the Home button. */
     private static java.lang.ref.WeakReference<DockActivity> alive = new java.lang.ref.WeakReference<>(null);
+    /** It gets the keys itself now, so the helper need not look for held buttons. */
+    static volatile boolean inFront;
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        inFront = true;
+    }
+
+    @Override
+    protected void onPause() {
+        inFront = false;
+        super.onPause();
+    }
 
     @Override
     protected void onCreate(Bundle state) {
@@ -248,6 +262,12 @@ public class DockActivity extends Activity {
     }
 
     private static String wanted;
+
+    /** A quick action was done from another app. */
+    static void quick() {
+        DockActivity home = alive.get();
+        if (home != null && !home.isDestroyed()) home.view.changed();
+    }
 
     /** Opens a window of the home screen as soon as that is in front: the Home button was held or pressed twice. */
     static void ask(String window) {
@@ -788,6 +808,9 @@ public class DockActivity extends Activity {
 
         private RenderNode still;
         private boolean stillDirty = true;
+        private Bitmap photo;                       // what the Photos widget shows
+        private String photoFor = "";
+
         private String[] notice;
         private App noticeIcon;
         private String spoken = "";
@@ -1065,6 +1088,8 @@ public class DockActivity extends Activity {
                 a.shownAt = 0;
             }
             wallpaper = oldWallpaper = null;
+            photo = null;
+            photoFor = "";
             Wallpapers.forget();
             wallpaperKind = "";
         }
@@ -1095,6 +1120,8 @@ public class DockActivity extends Activity {
             memoryUsed = 1f - (float) mi.availMem / mi.totalMem;
             stillDirty = true;
             placeHand();
+            song.run();
+            if (showing("photos")) loadPhoto();
             if (showing("weather") || showing("forecast")) Weather.refresh(getContext(), () -> post(this::moveWidgets));
             memory = String.format(loc, "%.1f GB free", mi.availMem / 1e9);
             try {
@@ -1114,6 +1141,29 @@ public class DockActivity extends Activity {
             }
             invalidate();
             checkFocus();
+        }
+
+        /** Reads the picture whose turn it is, off the main thread. */
+        private void loadPhoto() {
+            String turn = Photos.slot(getContext()) + "/" + prefs.getInt("photos_from", 0);
+            if (turn.equals(photoFor) || worker.isShutdown()) return;
+            photoFor = turn;
+            worker.execute(() -> {
+                Bitmap b = Photos.square(getApplicationContext(), Photos.slot(getContext()), 480);
+                post(() -> {
+                    if (!turn.equals(photoFor)) return;
+                    photo = b;
+                    stillDirty = true;
+                    invalidate();
+                    Sheet.changed();
+                });
+            });
+        }
+
+        /** Pictures came or went: the widget looks again. */
+        private void newPhotos() {
+            photoFor = "";
+            if (showing("photos")) loadPhoto();
         }
 
         /** Paints the wallpaper off the main thread: pale blue hills in light mode, violet ones in dark mode. */
@@ -1194,6 +1244,9 @@ public class DockActivity extends Activity {
             String add = "Add photo\u2026";
             p.add(add, DockActivity.this::choosePicture);
             p.icon("Pictures on this TV");
+            String phone = "From phone\u2026";
+            p.add(phone, () -> openPhone(() -> showWallpapers(0)));
+            p.icon("Send from phone");
             if (new File(getExternalFilesDir(null), "wallpaper-light.jpg").exists()) {
                 later.put(p.labels.size(), "../wallpaper-light.jpg");
                 paper(p, "My wallpaper", "own", "My wallpaper");
@@ -1304,7 +1357,8 @@ public class DockActivity extends Activity {
             });
         }
 
-        private void pick(Uri uri) {
+        /** {@code uri}: an address, or a file that came from the phone and may go afterwards. */
+        private void pick(Object uri) {
             worker.execute(() -> {
                 boolean done = false;
                 File to = new File(getExternalFilesDir(null), "wallpaper-picked.jpg"), part = new File(to + ".part");
@@ -1321,6 +1375,7 @@ public class DockActivity extends Activity {
                     done = false;
                 }
                 boolean ok = done;
+                if (uri instanceof File) ((File) uri).delete();
                 runOnUiThread(() -> {
                     if (ok) setWallpaper("picked");
                     else notice("Can't use this picture", "The file is damaged or of an unknown kind.");
@@ -1616,6 +1671,15 @@ public class DockActivity extends Activity {
                 paint.setAlpha(Math.round(255 * a));
                 c.drawRoundRect(rect, 76 * size / 400, 76 * size / 400, paint);
                 paint.setShader(null);
+            } else if (id.equals("photos") && photo != null) {
+                android.graphics.BitmapShader s = new android.graphics.BitmapShader(photo, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
+                matrix.setScale(size / photo.getWidth(), size / photo.getWidth());
+                matrix.postTranslate(x, y);
+                s.setLocalMatrix(matrix);
+                fill(c, s, 76 * size / 400, a);
+            } else if (id.equals("playing") && Notices.playing() != null) {
+                int top = Notices.tint() != 0 ? Notices.tint() : 0xFFFA3E54;   // the red of Music without a cover
+                fill(c, new LinearGradient(0, y, 0, y + size, top, Glyphs.mix(top, 0xFF000000, 0.45f), Shader.TileMode.CLAMP), 76 * size / 400, a);
             } else if (flat) {
                 paint.setStyle(Paint.Style.FILL);
                 paint.setColor(dark ? 0x2EFFFFFF : 0x99FFFFFF);
@@ -1626,6 +1690,15 @@ public class DockActivity extends Activity {
             c.scale(size / 400, size / 400);
             drawWidget(c, id, a);
             c.restore();
+        }
+
+        /** Fills the pane of a widget, which {@code rect} holds, with a picture or a run of colours. */
+        private void fill(Canvas c, Shader with, float radius, float a) {
+            paint.setStyle(Paint.Style.FILL);
+            paint.setShader(with);
+            paint.setAlpha(Math.round(255 * a));
+            c.drawRoundRect(rect, radius, radius, paint);
+            paint.setShader(null);
         }
 
         private void drawWidget(Canvas c, String id, float a) {
@@ -1661,6 +1734,13 @@ public class DockActivity extends Activity {
                 case "weather": drawWeather(c, a); break;
                 case "forecast": drawForecast(c, a); break;
                 case "playing": drawPlaying(c, a); break;
+                case "photos":
+                    loadPhoto();
+                    if (photo != null) break;
+                    Glyphs.draw(c, "Photos", 145, 86, 110, fade(0xFFFFFFFF, a));
+                    label(c, "No pictures yet", 200, 256, 31, medium, fade(fg, a), Paint.Align.CENTER);
+                    label(c, fit("Send some from your phone", 24, regular, 350), 200, 298, 24, regular, fade(fgDim, a), Paint.Align.CENTER);
+                    break;
                 case "apps": centre(c, String.valueOf(all.size()), "Installed apps", 150, a); break;
                 case "android": centre(c, Build.VERSION.RELEASE, "Android", 150, a); break;
                 case "model": centre(c, Build.MODEL, Build.MANUFACTURER, 60, a); break;
@@ -1771,25 +1851,56 @@ public class DockActivity extends Activity {
             }
         }
 
+        /** Cover, title and how far it is, on the colour of the cover. */
         private void drawPlaying(Canvas c, float a) {
-            boolean on = Notices.playing() != null;
+            if (Notices.playing() == null) {
+                Glyphs.draw(c, "Now Playing", 145, 74, 110, fade(0xFFFFFFFF, a));
+                label(c, Notices.allowed() ? "Nothing is playing" : "Now Playing is off", 200, 244, 31, medium, fade(fg, a), Paint.Align.CENTER);
+                if (!Notices.allowed()) label(c, fit("Allow it in Notifications", 24, regular, 350), 200, 286, 24, regular, fade(fgDim, a), Paint.Align.CENTER);
+                return;
+            }
             Bitmap art = Notices.art();
             c.save();
             scratch.reset();
-            scratch.addRoundRect(125, 50, 275, 200, 26, 26, Path.Direction.CW);
-            if (on && art != null) {
-                c.clipPath(scratch);
-                rect.set(125, 50, 275, 200);
+            scratch.addRoundRect(36, 36, 216, 216, 24, 24, Path.Direction.CW);
+            c.clipPath(scratch);
+            if (art != null) {
+                rect.set(36, 36, 216, 216);
                 icons.setAlpha(Math.round(255 * a));
                 c.drawBitmap(art, null, rect, icons);
-            } else Glyphs.draw(c, "Now Playing", 125, 50, 150, fade(0xFFFFFFFF, a));
+            } else {
+                paint.setStyle(Paint.Style.FILL);
+                paint.setColor(fade(0x33FFFFFF, a));
+                c.drawRect(36, 36, 216, 216, paint);
+                Glyphs.symbol(c, "Now Playing", 71, 71, 110, fade(0xFFFFFFFF, a));
+            }
             c.restore();
-            String title = on ? Notices.title() : Notices.allowed() ? "Nothing is playing" : "Now Playing is off";
-            String more = on ? Notices.artist() : Notices.allowed() ? "" : "Allow it in Notifications";
-            label(c, fit(title, 30, medium, 350), 200, 262, 30, medium, fade(fg, a), Paint.Align.CENTER);
-            label(c, fit(more, 25, regular, 350), 200, 302, 25, regular, fade(fgDim, a), Paint.Align.CENTER);
-            if (on) Glyphs.symbol(c, Notices.isPlaying() ? "Pause" : "Start now", 178, 322, 44, fade(fg, a));
+            int white = fade(0xFFFFFFFF, a), soft = fade(0xBFFFFFFF, a);
+            Glyphs.symbol(c, Notices.isPlaying() ? "Pause" : "Start now", 306, 44, 54, white);
+            label(c, fit(Notices.title(), 31, bold, 328), 36, 268, 31, bold, white, Paint.Align.LEFT);
+            label(c, fit(Notices.artist(), 26, regular, 328), 36, 304, 26, regular, soft, Paint.Align.LEFT);
+            long length = Notices.length(), at = Notices.position();
+            if (length <= 0) return;   // live, or the app does not tell
+            paint.setStyle(Paint.Style.FILL);
+            paint.setColor(fade(0x4DFFFFFF, a));
+            c.drawRoundRect(36, 326, 364, 334, 4, 4, paint);
+            paint.setColor(white);
+            c.drawRoundRect(36, 326, 36 + Math.max(8, 328f * at / length), 334, 4, 4, paint);
+            label(c, Media.length((int) (at / 1000)), 36, 364, 21, regular, soft, Paint.Align.LEFT);
+            label(c, "-" + Media.length((int) ((length - at) / 1000)), 364, 364, 21, regular, soft, Paint.Align.RIGHT);
         }
+
+        /** Moves the bar of Now Playing on while it can be seen. */
+        private final Runnable song = new Runnable() {
+            @Override
+            public void run() {
+                removeCallbacks(this);
+                if (!started || !Notices.isPlaying() || Notices.length() <= 0 || !showing("playing")) return;
+                stillDirty = true;
+                invalidate();
+                postDelayed(this, 5000);
+            }
+        };
 
         /** Hours, tens and units of minutes as columns of dots, the lowest dot worth one. */
         private void drawBinary(Canvas c, float a) {
@@ -2363,6 +2474,7 @@ public class DockActivity extends Activity {
             view.add("Desktops", () -> showSpaces(-1));
             view.add("Desktop & Dock", () -> showDesk(0));
             go.add("Finder", () -> openTile("Finder"));
+            go.add("Send from phone", () -> openTile("Send from phone"));
             go.add("All apps", () -> padOpen = true);
             go.add("Search", this::askSearch);
             go.add("Inputs", this::showInputs);
@@ -2476,10 +2588,13 @@ public class DockActivity extends Activity {
                     askSearch();
                     return true;
                 }
-                String key = code == KeyEvent.KEYCODE_PROG_RED ? "key_red" : code == KeyEvent.KEYCODE_PROG_GREEN ? "key_green"
-                        : code == KeyEvent.KEYCODE_PROG_YELLOW ? "key_yellow" : code == KeyEvent.KEYCODE_PROG_BLUE ? "key_blue" : null;
+                String key = Logic.colour(code);
                 if (key != null) {
-                    if (e.getRepeatCount() == 0) press(key);
+                    pressOrHold(key, key + "_hold", e);
+                    return true;
+                }
+                if (code == KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE && !does("key_play").isEmpty()) {
+                    if (e.getRepeatCount() == 0) press("key_play");
                     return true;
                 }
                 boolean next = code == KeyEvent.KEYCODE_CHANNEL_UP || code == KeyEvent.KEYCODE_PAGE_UP;
@@ -2493,6 +2608,8 @@ public class DockActivity extends Activity {
                 }
                 // Back closes what is open and otherwise does nothing: this is the home screen.
                 if (code == KeyEvent.KEYCODE_BACK || code == KeyEvent.KEYCODE_ESCAPE) {
+                    if (e.getRepeatCount() > 0) return true;
+                    pressOrHold(null, "key_back", e);
                     if (barAt >= 0) closeBar();
                     else if (drop != null) drop = null;
                     else if (grabbed) grabbed = false;
@@ -2545,6 +2662,9 @@ public class DockActivity extends Activity {
 
         @Override
         public boolean onKeyUp(int code, KeyEvent e) {
+            String wait = waiting;
+            letGo();
+            if (wait != null && !e.isCanceled()) press(wait);
             if (locked) {
                 boolean open = isOk(code) || !pinned() && code == KeyEvent.KEYCODE_BACK;
                 if (open && !held) unlock();
@@ -3090,7 +3210,7 @@ public class DockActivity extends Activity {
             java.util.Map<String, Runnable> all = new java.util.LinkedHashMap<>();
             for (String name : SIDE) all.put(name, () -> visit(name));
             for (String name : new String[]{"Dock position on screen", "Magnification", "Folders in the Dock", "Finder in the Dock",
-                    "Recent apps in the Dock", "Animate opening apps", "Desktops", "Widget gallery", "Weather",
+                    "Recent apps in the Dock", "Animate opening apps", "Desktops", "Widget gallery", "Weather", "Photos",
                     "Widget size", "Placement", "Clock style"}) all.put(name, to("Desktop & Dock", name));
             for (String name : new String[]{"Language", "Backup", "Sleep timer", "Apps", "TV settings"}) all.put(name, to("General", name));
             all.put("Liquid Glass", () -> showLooks(GLASS_AT));
@@ -3110,7 +3230,7 @@ public class DockActivity extends Activity {
             all.put("Interface sounds", to("Sound", "Interface sounds"));
             all.put("Close apps", this::showOpen);
             for (String name : new String[]{"Recent apps", "Control Center", "Edit controls", "About this TV", "Mission Control",
-                    "Finder"}) all.put(name, () -> openTile(name));
+                    "Finder", "Send from phone"}) all.put(name, () -> openTile(name));
             for (String[] page : TV_PAGES) {
                 Intent i = tvPage(page[0]);
                 if (i != null && !all.containsKey(page[0])) all.put(page[0], () -> leave(i));
@@ -3274,6 +3394,8 @@ public class DockActivity extends Activity {
             p.add("Widget gallery", this::showGallery, '\u203a');
             p.add("Make your own", this::showMake, '\u203a');
             p.add("Weather", () -> showWeather(0), '\u203a');
+            p.add("Photos", () -> showPhotos(0), '\u203a');
+            p.value(showing("photos") ? "On" : "Off");
             p.group(null);
             choice(p, "Placement", "widget_place", 1, new String[]{"Centre", "Top left", "Top", "Top right", "Right",
                     "Bottom right", "Bottom", "Bottom left", "Left"}, this::moveWidgets, null);
@@ -4128,6 +4250,12 @@ public class DockActivity extends Activity {
             switch (name) {
                 case "Mission Control": showMission(Spaces.at(spaces, prefs.getInt("space", 1))); break;
                 case "Finder": withMedia(this::showFinder); break;
+                case "Send from phone": openPhone(null); break;
+                case "Quick Note": quickNote(); break;
+                case "Play or pause": case "Next track": case "Mute": case "Night Shift on or off": case "Focus on or off": case "Light or dark":
+                    if (!Quick.run(getContext(), name)) notice("Night Shift needs the helper", "Turn on GlassDock Home button in Accessibility.");
+                    changed();
+                    break;
                 case "Lock Screen": lock(); break;
                 case "Inputs": showInputs(); break;
                 case "Edit controls": new ControlCenter(getContext(), host, () -> frosted).edit().show(); break;
@@ -4187,7 +4315,7 @@ public class DockActivity extends Activity {
                 case "Recent apps": showOpen(); break;
                 case "Mission Control": case "Next desktop": showSpaces(-1); break;
                 case "Sleep": showLockScreen(0); break;
-                case "All apps": case "Finder": showDesk(0); break;
+                case "All apps": case "Finder": case "Send from phone": showDesk(0); break;
                 case "Settings": showSettings(); break;
                 case "Inputs": case "Search": visit("Menu Bar"); break;
                 default: visit(tile);
@@ -4309,7 +4437,11 @@ public class DockActivity extends Activity {
 
         /** A notification came or went, or another song plays. Only told while the home screen is in front. */
         void noticed(android.service.notification.StatusBarNotification n) {
-            if (showing("playing")) stillDirty = true;
+            if (showing("playing")) {
+                stillDirty = true;
+                removeCallbacks(song);
+                postDelayed(song, 5000);
+            }
             Sheet.changed();
             if (n != null && prefs.getInt("banners", 1) == 1 && !locked && !Sheet.isOpen()
                     && (focusNow == null || focusNow.apps.contains(n.getPackageName()))) {
@@ -4521,7 +4653,10 @@ public class DockActivity extends Activity {
                 public boolean toggle(String id) {
                     if (showing(id)) saveWidgets(Stacks.without(widgets, id));
                     else if (widgets.size() >= Logic.MAX_WIDGETS) return false;
-                    else addWidget(id);
+                    else {
+                        addWidget(id);
+                        if (id.equals("photos") && !Photos.allowed(getContext())) withPictures(HomeView.this::newPhotos);
+                    }
                     return true;
                 }
 
@@ -4609,6 +4744,38 @@ public class DockActivity extends Activity {
                 });
                 p.icon(Widgets.group(widgets.get(i)));
             }
+            show(p);
+        }
+
+        // ---- the Photos widget ---------------------------------------------------------------------------------
+
+        private void showPhotos(int focus) {
+            section = "Desktop & Dock";
+            Popup p = panel("Photos", focus, to(section, "Photos"));
+            p.add("Show on this desktop", () -> {
+                if (showing("photos")) saveWidgets(Stacks.without(widgets, "photos"));
+                else addWidget("photos");
+                showPhotos(0);
+            }, showing("photos") ? '1' : '0');
+            p.group(null);
+            int from = Logic.clamp(prefs.getInt("photos_from", 0), 0, 1);
+            String[] names = {"Pictures on this TV", "Wallpapers folder"};
+            p.add("Pictures from", () -> drop(names, from, pick -> {
+                Runnable set = () -> {
+                    prefs.edit().putInt("photos_from", pick).apply();
+                    newPhotos();
+                    showPhotos(1);
+                };
+                if (pick == 0) withPictures(set);
+                else set.run();
+            }), 'v');
+            p.value(names[from]);
+            choice(p, "Change picture", "slides_every", 1, Photos.EVERY, () -> {
+                newPhotos();
+                loadWallpaper();
+            }, () -> showPhotos(2));
+            p.group(null);
+            p.add("Send from phone", () -> openTile("Send from phone"), '\u203a');
             show(p);
         }
 
@@ -4899,12 +5066,13 @@ public class DockActivity extends Activity {
         private Finder files;   // kept while the menu of a file is open, so that Back leads to the same place
 
         private void showFinder() {
+            Runnable send = () -> openPhone(() -> openTile("Finder"));
             files = new Finder(getContext(), dark, () -> frosted,
-                    (items, at) -> new QuickLook(getContext(), items, at, seen -> files.at(items.get(seen))).show(), this::showFile);
+                    (items, at) -> new QuickLook(getContext(), items, at, seen -> files.at(items.get(seen))).show(), this::showFile, send);
             files.show();
         }
 
-        /** What can be done with a picture or video besides looking at it. Nothing here changes or deletes the file. */
+        /** What can be done with a picture or video besides looking at it. */
         private void showFile(Media.Item item) {
             Popup p = new Popup(item.name.isEmpty() ? "Without a name" : item.name);
             p.back = this::finderAgain;
@@ -4918,7 +5086,58 @@ public class DockActivity extends Activity {
             Intent view = new Intent(Intent.ACTION_VIEW).setDataAndType(item.uri, item.video ? "video/*" : "image/*")
                     .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
             if (view.resolveActivity(getPackageManager()) != null) p.add("Open in another app", () -> open(view));
+            if (item.folder.equals(Inbox.FOLDER)) p.add("Delete", () -> {   // only what came from the phone
+                MacAlert sure = new MacAlert(getContext(), dark, "Delete this file?", "It is removed from the TV and cannot be brought back.").icon("Delete");
+                sure.setOnCancelListener(d -> finderAgain());
+                sure.ask("Delete", () -> {
+                    if (Inbox.remove(getContext(), item.uri)) {
+                        newPhotos();
+                        finderAgain();
+                    } else notice("The TV did not allow it", "Use the TV's own storage settings for this file.");
+                });
+            }, '!');
             show(p);
+        }
+
+        /** The window with the QR code; {@code back} is where it was opened from. */
+        private void openPhone(Runnable back) {
+            if (!Inbox.allowed(getContext())) {
+                granted = () -> openPhone(back);
+                requestPermissions(new String[]{android.Manifest.permission.WRITE_EXTERNAL_STORAGE}, 4);
+                return;
+            }
+            dismiss();
+            new PhoneSheet(getContext(), dark, () -> frosted, new PhoneSheet.Host() {
+                @Override
+                public void arrived() {
+                    newPhotos();
+                }
+
+                @Override
+                public void wallpaper(File picture) {
+                    pick(picture);
+                }
+
+                @Override
+                public void search(String text) {
+                    new Spotlight(getContext(), dark, frosted, HomeView.this::hits).with(text).show();
+                }
+
+                @Override
+                public void note(String text) {
+                    made(Widgets.note(text), "The note is empty.");
+                }
+
+                @Override
+                public void finder() {
+                    openTile("Finder");
+                }
+
+                @Override
+                public void back() {
+                    if (back != null) back.run();
+                }
+            }).show();
         }
 
         private void finderAgain() {
@@ -5036,10 +5255,47 @@ public class DockActivity extends Activity {
 
         // ---- buttons of the remote ----------------------------------------------------------------------------
 
-        private final String[] KEYS = {"key_home2", "key_hold", "key_red", "key_green", "key_yellow", "key_blue"},
-                KEY_NAMES = {"Home twice", "Hold Home", "Red button", "Green button", "Yellow button", "Blue button"},
+        private final String[] KEYS = {"key_home2", "key_hold", "key_back", "key_play", "key_red", "key_green", "key_yellow", "key_blue",
+                "key_red_hold", "key_green_hold", "key_yellow_hold", "key_blue_hold"},
+                KEY_NAMES = {"Home twice", "Hold Home", "Hold Back", "Play button", "Red button", "Green button", "Yellow button", "Blue button",
+                        "Hold red", "Hold green", "Hold yellow", "Hold blue"},
                 DOES = {"Recent apps", "Control Center", "Notifications", "Search", "All apps", "Settings", "Screen saver",
-                        "Sleep", "Next desktop", "Mission Control", "Finder", "Lock Screen"};
+                        "Sleep", "Next desktop", "Mission Control", "Finder", "Lock Screen", "Send from phone", "Quick Note", "Inputs",
+                        "Play or pause", "Next track", "Mute", "Night Shift on or off", "Focus on or off", "Light or dark"};
+
+        private Runnable holding;   // what follows if the button stays down
+        private String waiting;     // what the button does when it is let go before that
+
+        /** A button that may also be held. Without an action for holding, it acts at once as before. */
+        private void pressOrHold(String key, String hold, KeyEvent e) {
+            if (e.getRepeatCount() > 0) return;
+            letGo();
+            if (does(hold).isEmpty()) {
+                if (key != null) press(key);
+                return;
+            }
+            waiting = key;
+            holding = () -> {
+                holding = null;
+                waiting = null;
+                press(hold);
+            };
+            postDelayed(holding, 600);
+        }
+
+        private void letGo() {
+            removeCallbacks(holding);
+            holding = null;
+            waiting = null;
+        }
+
+        /** Look, Focus or Night Shift were changed by a button. */
+        void changed() {
+            applyLook();
+            loadWallpaper();
+            checkFocus();
+            invalidate();
+        }
 
         /** What a button does: a name out of DOES, an app, a shortcut, or nothing. */
         private String does(String key) {
@@ -5076,6 +5332,8 @@ public class DockActivity extends Activity {
             Popup p = panel("Remote shortcuts", focus, to(section, "Remote shortcuts"));
             for (int i = 0; i < KEYS.length; i++) {
                 int at = i;
+                if (i == 4) p.group("On the home screen");
+                if (i == 8) p.group("In every app");
                 p.add(KEY_NAMES[i], () -> showKey(at), '\u203a');
                 p.value(doesName(does(KEYS[i])));
             }
@@ -5476,11 +5734,7 @@ public class DockActivity extends Activity {
         private void showMake() {
             section = "Desktop & Dock";
             Popup p = panel("Make your own", 0, to(section, "Make your own"));
-            p.add("Note", () -> {
-                dismiss();
-                new MacAlert(getContext(), dark, "New note", "It stays on your home screen.").icon("Note").askText(
-                        "What should it say?", "Add", text -> made(Widgets.note(text), "The note is empty."));
-            });
+            p.add("Note", this::quickNote);
             p.add("Countdown", () -> {
                 dismiss();
                 new MacAlert(getContext(), dark, "New countdown", "What are you counting to?").icon("Countdown").askText(
@@ -5488,6 +5742,12 @@ public class DockActivity extends Activity {
             });
             p.add("Clock of any city", this::showAreas, '\u203a');
             show(p);
+        }
+
+        private void quickNote() {
+            dismiss();
+            new MacAlert(getContext(), dark, "New note", "It stays on your home screen.").icon("Note").askText(
+                    "What should it say?", "Add", text -> made(Widgets.note(text), "The note is empty."));
         }
 
         private void askDay(String name) {

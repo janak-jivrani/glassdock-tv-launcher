@@ -50,8 +50,12 @@ final class Photos {
 
     /** Files or addresses of pictures; empty when there are none or the TV does not let us see them. */
     static List<Object> list(Context c) {
+        return list(c, source(c));
+    }
+
+    static List<Object> list(Context c, int source) {
         List<Object> out = new ArrayList<>();
-        if (source(c) == FOLDER) {
+        if (source == FOLDER) {
             for (String name : Wallpapers.files(c)) out.add(new File(Wallpapers.folder(c), name));
             return out;
         }
@@ -93,6 +97,28 @@ final class Photos {
         for (int i = 0; i < Math.min(4, list.size()); i++) {
             Bitmap b = read(c, list.get(pick(step + i, list.size())), 1920, 1080);
             if (b != null) return b;
+        }
+        return null;
+    }
+
+    /** The next picture for the widget as a square, which it fills; null without any. */
+    static Bitmap square(Context c, long step, int size) {
+        List<Object> all = list(c, prefs(c).getInt("photos_from", TV));
+        for (int i = 0; i < Math.min(4, all.size()); i++) {
+            Bitmap b = read(c, all.get(pick(step + i, all.size())), size, size);
+            if (b == null) continue;
+            int side = Math.min(b.getWidth(), b.getHeight());
+            try {
+                Bitmap out = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+                int left = (b.getWidth() - side) / 2, top = (b.getHeight() - side) / 3;   // faces are rather above the middle
+                new android.graphics.Canvas(out).drawBitmap(b, new android.graphics.Rect(left, top, left + side, top + side),
+                        new android.graphics.Rect(0, 0, size, size), new android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG));
+                b.recycle();
+                return out;
+            } catch (OutOfMemoryError e) {
+                b.recycle();
+                return null;
+            }
         }
         return null;
     }

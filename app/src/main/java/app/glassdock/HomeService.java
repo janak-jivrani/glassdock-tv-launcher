@@ -292,8 +292,32 @@ public class HomeService extends AccessibilityService {
         banner = null;
     }
 
+    private Runnable colour;   // a coloured button is down in another app
+
+    /** Coloured buttons held in an app. The app gets every press as well, for this only looks on. */
+    private void colour(KeyEvent e) {
+        if (e.getAction() == KeyEvent.ACTION_DOWN && e.getRepeatCount() > 0) return;
+        if (colour != null) main.removeCallbacks(colour);
+        colour = null;
+        String key = Logic.colour(e.getKeyCode());
+        if (key == null || DockActivity.inFront || e.getAction() != KeyEvent.ACTION_DOWN) return;
+        String what = getSharedPreferences("dock_home", MODE_PRIVATE).getString(key + "_hold", "");
+        if (what.isEmpty()) return;
+        colour = () -> {
+            colour = null;
+            if (Quick.is(what)) {
+                if (Quick.run(this, what)) DockActivity.quick();
+            } else {
+                goHome();
+                DockActivity.ask(key + "_hold");
+            }
+        };
+        main.postDelayed(colour, 600);
+    }
+
     @Override
     protected boolean onKeyEvent(KeyEvent e) {
+        colour(e);
         if (warning && e.getAction() == KeyEvent.ACTION_DOWN) {
             main.post(() -> {
                 setSleep(0);

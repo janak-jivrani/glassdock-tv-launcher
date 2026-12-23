@@ -56,7 +56,7 @@ public class NavigationTest {
         List<String> side = list(s, "String[] SIDE = {"), keys = list(s, "DOES = {");
         for (String feature : new String[]{"Mission Control", "Finder", "Control Center", "Edit controls", "Lock Screen", "Focus", "Wallpaper",
                 "Screen saver", "Recent apps", "Widget gallery", "Liquid Glass", "Folder colour", "Reduce motion", "Increase contrast",
-                "Reduce transparency", "Text size", "Notification Center widgets", "Folders in the Dock"}) {
+                "Reduce transparency", "Text size", "Notification Center widgets", "Folders in the Dock", "Send from phone", "Photos"}) {
             int ways = (menus.contains("add(\"" + feature + "\"") ? 1 : 0) + (side.contains(feature) ? 1 : 0)
                     + (keys.contains(feature) ? 1 : 0) + (Controls.ALL.contains(feature) ? 1 : 0)
                     + (search.contains("\"" + feature + "\"") || side.contains(feature) ? 1 : 0)

@@ -19,7 +19,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-/** Pictures and videos on the TV and its drives, as Android's own index lists them. Nothing here changes a file. */
+/** Pictures and videos on the TV and its drives, as Android's own index lists them. This only reads them. */
 final class Media {
     private static final int MOST = 2000;
 

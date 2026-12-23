@@ -14,13 +14,13 @@ final class Backup {
     /** Settings that are a number, with the largest one allowed. */
     private static final Map<String, Integer> NUMBERS = new HashMap<>();
     private static final String TEXTS = "(widgets|wallpaper)(@[1-9][0-9]?)?|dock|folders|language|spaces|shortcuts|weather_city"
-            + "|key_(home2|hold|red|green|yellow|blue)|controls|dock_folders|notice_widgets|focus_modes|lock_message";
+            + "|key_(home2|hold|back|play|(red|green|yellow|blue)(_hold)?)|controls|dock_folders|notice_widgets|focus_modes|lock_message";
 
     static {
         Object[] all = {"appearance", 2, "accent", Look.NAMES.length - 1, "icon_style", IconStyle.NAMES.length - 1, "badges", 1,
                 "banners", 1, "dock_hide", 1, "dock_side", 2, "dock_size", 2, "dock_zoom", 2,
                 "saver_style", Savers.NAMES.length - 1, "shift_warmth", 2, "slides_every", Photos.EVERY.length - 1,
-                "slides_from", 1, "sounds", 1, "widget_place", 8, "widget_size", 2, "stack_every", Stacks.EVERY.length - 1,
+                "slides_from", 1, "photos_from", 1, "sounds", 1, "widget_place", 8, "widget_size", 2, "stack_every", Stacks.EVERY.length - 1,
                 "weather_unit", 1, "screen_time", 1, "space", 99, "focus_daily", 1, "focus_from", 23, "focus_to", 23,
                 "shift_daily", 1, "shift_from", 23, "shift_to", 23, "glass", Look.GLASS, "solid", 1, "contrast", 1, "still", 1,
                 "text_size", 2, "folder_colour", Look.NAMES.length, "dock_bounce", 1, "dock_dots", 1, "dock_recent", 1,

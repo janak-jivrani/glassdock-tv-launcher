@@ -27,6 +27,7 @@ final class Finder extends Sheet {
     private static final int COLS = 5, ROWS = 3, KEEP = 60;
     private final BiConsumer<List<Media.Item>, Integer> look;
     private final Consumer<Media.Item> more;
+    private final Runnable send;
     private final List<String> side = new ArrayList<>(java.util.Arrays.asList("Recents", "Pictures", "Videos"));
     private final List<String> drives = new ArrayList<>();   // the volumes behind the entries after the first three
     private List<Media.Item> all;
@@ -43,10 +44,11 @@ final class Finder extends Sheet {
     private final Path clip = new Path();
     private ExecutorService worker;
 
-    Finder(Context c, boolean dark, Supplier<Bitmap> behind, BiConsumer<List<Media.Item>, Integer> look, Consumer<Media.Item> more) {
+    Finder(Context c, boolean dark, Supplier<Bitmap> behind, BiConsumer<List<Media.Item>, Integer> look, Consumer<Media.Item> more, Runnable send) {
         super(c, dark, behind, W, H, Gravity.CENTER, 0, 0);
         this.look = look;
         this.more = more;
+        this.send = send;
     }
 
     /** The drives may have changed while it was closed, so everything is listed anew. */
@@ -60,6 +62,7 @@ final class Finder extends Sheet {
             Map<String, String> names = new LinkedHashMap<>();
             for (Media.Item i : found) if (!names.containsKey(i.volume)) names.put(i.volume, Media.drive(c, i.volume));
             later(() -> {
+                boolean phone = sending();
                 all = found;
                 while (side.size() > 3) side.remove(3);
                 drives.clear();
@@ -67,7 +70,7 @@ final class Finder extends Sheet {
                     drives.add(e.getKey());
                     side.add(e.getValue());
                 }
-                place = Math.min(place, side.size() - 1);
+                place = phone ? side.size() : Math.min(place, side.size() - 1);
                 list();
             }, 0);
         });
@@ -79,6 +82,11 @@ final class Finder extends Sheet {
         worker.shutdownNow();
         thumbs.clear();
         asked.clear();
+    }
+
+    /** The last entry of the sidebar is no folder but leads to the window for the phone. */
+    private boolean sending() {
+        return place == side.size();
     }
 
     /** Goes to the one that was seen last in the preview. */
@@ -93,7 +101,7 @@ final class Finder extends Sheet {
         shown = new ArrayList<>();
         Map<String, Integer> folders = new java.util.TreeMap<>(String.CASE_INSENSITIVE_ORDER);
         List<Media.Item> files = new ArrayList<>();
-        if (all != null) for (Media.Item i : all) {
+        if (all != null && !sending()) for (Media.Item i : all) {
             boolean here = place == 0 || place == 1 && !i.video || place == 2 && i.video || place > 2 && i.volume.equals(drives.get(place - 3));
             if (!here) continue;
             if (place > 2 && folder == null) folders.merge(i.folder, 1, Integer::sum);
@@ -111,7 +119,7 @@ final class Finder extends Sheet {
         if (at < 0) {
             if (dx > 0 && !shown.isEmpty()) at = 0;
             else if (dy != 0) {
-                int to = Logic.clamp(place + dy, 0, side.size() - 1);
+                int to = Logic.clamp(place + dy, 0, side.size());
                 if (to == place) return;
                 place = to;
                 folder = null;
@@ -126,6 +134,10 @@ final class Finder extends Sheet {
     protected void ok() {
         if (at < 0) {
             if (!shown.isEmpty()) at = 0;
+            else if (all != null) {
+                dismiss();
+                send.run();
+            }
         } else if (shown.get(at) instanceof String) {
             folder = (String) shown.get(at);
             at = 0;
@@ -170,7 +182,7 @@ final class Finder extends Sheet {
 
     @Override
     protected String describe() {
-        if (at < 0) return Text.t(side.get(place)) + ", " + Text.t(place + 1 + " of " + side.size());
+        if (at < 0) return Text.t(sending() ? "Send from phone" : side.get(place)) + ", " + Text.t(place + 1 + " of " + (side.size() + 1));
         Object o = shown.get(at);
         return (o instanceof String ? (String) o : ((Media.Item) o).name) + ", " + Text.t(at + 1 + " of " + shown.size());
     }
@@ -182,26 +194,28 @@ final class Finder extends Sheet {
         int[] lights = {0xFFFF5F57, 0xFFFEBC2E, 0xFF28C840};
         for (int i = 0; i < 3; i++) box(c, 38 + i * 46, 38, 66 + i * 46, 66, 14, lights[i]);
         float y = 112;
-        for (int i = 0; i < side.size(); i++) {
-            if (i == 0 || i == 3) {
+        for (int i = 0; i <= side.size(); i++) {
+            boolean phone = i == side.size();
+            if (phone && i > 3) y += 18;
+            if (i == 0 || i == 3 && !phone) {
                 label(c, i == 0 ? "Favourites" : "Locations", 34, y + 24, 20, bold, dim, Paint.Align.LEFT, 0);
                 y += 40;
             }
             boolean on = i == place, lit = on && at < 0;
             if (on) box(c, 18, y, SIDE - 18, y + 58, 18, lit ? Look.accent : dark ? 0x24FFFFFF : 0x1F000000);
-            Glyphs.symbol(c, i == 0 ? "Recents" : i == 1 ? "Pictures" : i == 2 ? "Videos" : "Storage and reset", 34, y + 13, 32, lit ? Look.ink : Look.accent);
-            label(c, side.get(i), 80, y + 38, 26, on ? medium : regular, lit ? Look.ink : fg, Paint.Align.LEFT, SIDE - 110);
+            Glyphs.symbol(c, phone ? "Send from phone" : i == 0 ? "Recents" : i == 1 ? "Pictures" : i == 2 ? "Videos" : "Storage and reset", 34, y + 13, 32, lit ? Look.ink : Look.accent);
+            label(c, phone ? "Send from phone" : side.get(i), 80, y + 38, 26, on ? medium : regular, lit ? Look.ink : fg, Paint.Align.LEFT, SIDE - 110);
             y += 62;
             if (i == 2) y += 18;
         }
         float left = SIDE + 24, cell = (W - left - 24) / COLS;
-        label(c, folder != null ? folder : side.get(place), left + 14, 66, 31, bold, fg, Paint.Align.LEFT, 640);
+        label(c, folder != null ? folder : sending() ? "Send from phone" : side.get(place), left + 14, 66, 31, bold, fg, Paint.Align.LEFT, 640);
         if (!shown.isEmpty()) label(c, shown.size() == 1 ? "1 item" : shown.size() + " items", W - 40, 64, 24, regular, dim, Paint.Align.RIGHT, 300);
         if (shown.isEmpty()) {
             float mid = (SIDE + W) / 2;
-            Glyphs.symbol(c, "Folder", mid - 60, 330, 120, dim);
-            label(c, all == null ? "Looking\u2026" : "Nothing here yet", mid, 510, 32, medium, fg, Paint.Align.CENTER, 0);
-            if (all != null) label(c, "Pictures and videos on this TV and on USB drives appear here.", mid, 556, 24, regular, dim, Paint.Align.CENTER, W - SIDE - 80);
+            Glyphs.symbol(c, sending() ? "Send from phone" : "Folder", mid - 60, 330, 120, dim);
+            label(c, all == null ? "Looking\u2026" : sending() ? "Press OK to begin" : "Nothing here yet", mid, 510, 32, medium, fg, Paint.Align.CENTER, 0);
+            if (all != null) label(c, sending() ? "Scan a code with your phone and send photos, videos or text to this TV." : "Press OK to send some from your phone, or plug in a USB drive.", mid, 556, 24, regular, dim, Paint.Align.CENTER, W - SIDE - 80);
             return;
         }
         int rows = (shown.size() + COLS - 1) / COLS, first = Logic.clamp(Math.max(0, at) / COLS - 1, 0, Math.max(0, rows - ROWS));

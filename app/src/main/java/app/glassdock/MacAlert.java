@@ -127,6 +127,13 @@ final class MacAlert extends Dialog {
         return b;
     }
 
+    /** Only Cancel, which is chosen first, and the action. */
+    void ask(String action, Runnable then) {
+        View ok = buttons(action, then);
+        first = ((android.view.ViewGroup) ok.getParent()).getChildAt(0);
+        show();
+    }
+
     void askText(String hint, String action, Consumer<String> then) {
         EditText field = new EditText(getContext());
         field.setHint(Text.t(hint));

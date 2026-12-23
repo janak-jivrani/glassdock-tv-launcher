@@ -53,13 +53,13 @@ final class Glyphs {
         add(BLUE, "W 2.7 A 12 18.6 7 227 86 A 12 18.6 12 227 86", "M 12 19.6 L 9.5 16.8 C 10.8 15.5 13.2 15.5 14.5 16.8 Z", "Wi-Fi", "Network");
         add(GRAY, "W 1.7 M 12 12 L 18.4 12 M 12 12 L 8.8 6.5 M 12 12 L 8.8 17.5", "G 12 12 8.8 10.2 24 X 12 12 6.5 O 12 12 2",
                 "System", "Settings", "General");
-        add(INK, "O 12 12 8", "A 12 12 8 90 180 Z X 12 12 3.4 A 12 12 3.4 -90 180 Z", "Appearance", "Auto");
+        add(INK, "O 12 12 8", "A 12 12 8 90 180 Z X 12 12 3.4 A 12 12 3.4 -90 180 Z", "Appearance", "Auto", "Light or dark");
         add(CYAN, "W 1.4 O 16.70 12.00 3.1 O 15.32 15.32 3.1 O 12.00 16.70 3.1 O 8.68 15.32 3.1 O 7.30 12.00 3.1 O 8.68 8.68 3.1 O 12.00 7.30 3.1 O 15.32 8.68 3.1", "", "Wallpaper");
         add(CYAN, photo, "O 15.4 9.2 1.5", "My wallpaper", "My picture");
         add(INDIGO, "", "R 4.6 4.6 11 11 2 R 13 4.6 19.4 11 2 R 4.6 13 11 19.4 2 R 13 13 19.4 19.4 2", "Widgets");
         add(RED, "O 12 12 8 M 9.2 9.2 L 14.8 14.8 M 14.8 9.2 L 9.2 14.8", "", "Close apps", "Close all");
-        add(INDIGO, "", moon, "Sleep timer", "Dark", "Focus");
-        add(ORANGE, "T 12 12 6.4 8.8 8", "O 12 12 4.2 X 14.2 10.4 3.4", "Night Shift", "Warmth");
+        add(INDIGO, "", moon, "Sleep timer", "Dark", "Focus", "Focus on or off");
+        add(ORANGE, "T 12 12 6.4 8.8 8", "O 12 12 4.2 X 14.2 10.4 3.4", "Night Shift", "Warmth", "Night Shift on or off");
         add(ORANGE, clock, "", "For 1 hour", "Schedule", "Every day", "From", "To");
         add(INDIGO, "O 12 12 8", "O 12 12 3.6", "Until I turn it off");
         add(ORANGE, "M 4 18.4 L 20 18.4 M 12 4.4 L 12 7 M 4.8 9 L 6.6 10.6 M 19.2 9 L 17.4 10.6", "A 12 18.4 5 180 180 Z", "Until tomorrow");
@@ -96,13 +96,13 @@ final class Glyphs {
         add(INK, clock, "", "GlassDock clock");
         add(INK, "M 3 12 L 21 12", "R 3 6 11.3 11 1.6 R 12.7 6 21 11 1.6 R 3 13 11.3 18 1.6 R 12.7 13 21 18 1.6", "Flip clock");
         add(0xFFAF52DE, "O 9 9.4 4.6 O 15 9.4 4.6 O 12 14.8 4.6", "", "Moving colours");
-        add(ORANGE, photo, "O 15.4 9.2 1.5", "Photos");
+        add(ORANGE, photo, "O 15.4 9.2 1.5", "Photos", "Media");
         add(CYAN, "R 3.4 8 17 19 2.2 M 7.4 5 L 18.4 5 C 19.8 5 20.6 5.8 20.6 7.2 L 20.6 15.6", "M 8.4 10.6 L 13.2 13.5 L 8.4 16.4 Z",
                 "Slideshow", "Wallpapers folder", "Pictures from");
         add(BLUE, clock, "", "Change picture");
         add(GREEN, "", "M 8.6 5.8 L 18.6 12 L 8.6 18.2 Z", "Start now");
         add(GREEN, photo, "O 15.4 9.2 1.5", "Pictures on this TV");
-        add(BLUE, tv, "R 6.4 7.8 11 13.6 1 R 13 7.8 17.6 13.6 1", "On screen");
+        add(BLUE, tv, "R 6.4 7.8 11 13.6 1 R 13 7.8 17.6 13.6 1", "On screen", "Show on this desktop");
         add(GREEN, "O 12 12 8 M 12 8 L 12 16 M 8 12 L 16 12", "", "Make your own");
         add(ORANGE, clock, "", "Time", "Clock style", "Analog");
         add(ORANGE, "R 3 6.2 21 17.8 3.2 M 7.6 9.8 L 7.6 14.2 M 16.4 9.8 L 16.4 14.2", "O 12 10.4 1.1 O 12 13.6 1.1", "Digital");
@@ -116,7 +116,7 @@ final class Glyphs {
         add(GRAY, "M 8.6 4.8 L 5 8.4 L 8.6 12 M 5.2 8.4 L 13.6 8.4 C 20.8 8.4 20.8 18.6 13.6 18.6 L 9 18.6", "",
                 "Back to the first three");
         add(0xFFF5B800, "R 5.4 4 18.6 20 2.2 M 8.6 8.8 L 15.4 8.8 M 8.6 12.2 L 15.4 12.2 M 8.6 15.6 L 12.4 15.6", "",
-                "Note", "New note");
+                "Note", "New note", "Quick Note");
         add(ORANGE, "M 7.2 9.6 L 16.8 9.6 M 7.2 14.4 L 16.8 14.4", "", "Calculator");
         // Inputs
         add(BLUE, "M 3.8 8.4 L 20.2 8.4 L 20.2 12.8 L 17 16.2 L 7 16.2 L 3.8 12.8 Z M 8.2 12 L 15.8 12", "", "Input");
@@ -157,7 +157,7 @@ final class Glyphs {
         add(BLUE, "R 3.4 8 9.4 16 1.8 R 14.6 8 20.6 16 1.8", "R 8.6 6 15.4 18 2", "Recent apps");
         add(PINK, "M 9 17 L 9 6.4 L 18.4 4.6 L 18.4 15", "O 7 17 2.4 O 16.4 15 2.4", "Now Playing", "Interface sounds");
         add(0, "", "R 7 5.6 10.4 18.4 1 R 13.6 5.6 17 18.4 1", "Pause");
-        add(0, "", "M 4.6 6 L 12.4 12 L 4.6 18 Z M 12 6 L 19.8 12 L 12 18 Z", "Next track");
+        add(0, "", "M 4.6 6 L 12.4 12 L 4.6 18 Z M 12 6 L 19.8 12 L 12 18 Z", "Next track", "Play or pause");
         add(0, "", "M 19.4 6 L 11.6 12 L 19.4 18 Z M 12 6 L 4.2 12 L 12 18 Z", "Previous");
         // Desktops, stacks, shortcuts, Screen Time, Kids mode, backup and weather
         String monitor = "R 3.5 4.6 20.5 16 2.2 M 9 19.6 L 15 19.6", cloud = "M 7.4 18 C 2.6 18 2.8 11.4 7.2 11.6 C 7.6 5.6 16 5.2 16.8 11 "
@@ -173,15 +173,17 @@ final class Glyphs {
         add(GREEN, "O 12 12 8 M 12 8 L 12 16 M 8 12 L 16 12", "", "New shortcut", "Add a step", "Start empty");
         add(INDIGO, "", moon, "Movie night", "Good night");
         add(ORANGE, sun, "O 12 12 3.9", "Good morning");
-        add(GRAY, "R 8 3 16 21 3.4 M 10.8 17 L 13.2 17", "O 12 8.4 2.2", "Remote shortcuts", "Home twice", "Hold Home");
+        add(GRAY, "R 8 3 16 21 3.4 M 10.8 17 L 13.2 17", "O 12 8.4 2.2", "Remote shortcuts", "Home twice", "Hold Home", "Hold Back", "Play button");
         add(GRAY, "O 12 12 8 M 6.4 6.4 L 17.6 17.6", "", "Nothing");
-        add(RED, "", button, "Red button");
-        add(GREEN, "", button, "Green button");
-        add(0xFFF5B800, "", button, "Yellow button");
-        add(BLUE, "", button, "Blue button");
+        add(RED, "", button, "Red button", "Hold red");
+        add(GREEN, "", button, "Green button", "Hold green");
+        add(0xFFF5B800, "", button, "Yellow button", "Hold yellow");
+        add(BLUE, "", button, "Blue button", "Hold blue");
         add(INDIGO, hourglass, "", "Screen Time", "Show Screen Time", "Turn on Screen Time");
         add(GRAY, hourglass, "", "Turn off Screen Time");
-        add(RED, trash, "", "Delete the history");
+        add(RED, trash, "", "Delete the history", "Delete");
+        add(BLUE, "R 5 3.4 13.4 20.6 2.2 M 8.4 17.6 L 10 17.6 M 16 8.6 C 17.6 10.6 17.6 13.4 16 15.4 M 18.4 6.4 C 21.2 9.8 21.2 14.2 18.4 17.6", "", "Send from phone");
+        add(PINK, "M 15.4 9.6 L 20.2 14.4 M 20.2 9.6 L 15.4 14.4", "M 2.8 9.6 L 5.8 9.6 L 10.2 5.8 L 10.2 18.2 L 5.8 14.4 L 2.8 14.4 Z", "Mute");
         add(0xFF34C759, "O 12 12 8 A 12 12.6 4.2 20 140", "O 9.2 10 1.2 O 14.8 10 1.2", "Kids mode", "Turn on Kids mode");
         add(GRAY, "O 12 12 8 A 12 12.6 4.2 20 140", "O 9.2 10 1.2 O 14.8 10 1.2", "Turn off Kids mode");
         add(BLUE, "R 4 4 20 20 4.4 M 8 12.4 L 11 15.4 L 16.2 9", "", "Allowed apps");

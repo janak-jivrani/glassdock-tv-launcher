@@ -34,6 +34,11 @@ final class Logic {
         return look == DARK || look != LIGHT && (hour < 7 || hour >= 18);
     }
 
+    /** The setting of a coloured button, or null for any other. The numbers are those of Android's KeyEvent. */
+    static String colour(int code) {
+        return code == 183 ? "key_red" : code == 184 ? "key_green" : code == 185 ? "key_yellow" : code == 186 ? "key_blue" : null;
+    }
+
     static int clamp(int v, int low, int high) {
         return Math.max(low, Math.min(Math.max(low, high), v));
     }

@@ -134,6 +134,15 @@ final class Spotlight extends Dialog {
         setContentView(box);
     }
 
+    /** Begins with a text that came from somewhere else; its results are there at once. */
+    Spotlight with(String text) {
+        String line = text.replaceAll("\\s+", " ").trim();
+        field.setText(line.length() > 60 ? line.substring(0, 60) : line);
+        field.setSelection(field.length());
+        getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_HIDDEN | WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING);
+        return this;
+    }
+
     @Override
     protected void onStart() {
         super.onStart();

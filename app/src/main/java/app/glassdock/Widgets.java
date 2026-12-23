@@ -22,7 +22,7 @@ import java.util.TimeZone;
  */
 final class Widgets {
     static final String[] GROUPS = {"Time", "Calendar", "Progress", "Countdowns", "TV and network", "Fun",
-            "World clocks", "Weather"};
+            "World clocks", "Weather", "Media"};
     /** Id to shown name, in gallery order. */
     private static final Map<String, String> NAMES = new LinkedHashMap<>();
     private static final Map<String, Integer> GROUP = new LinkedHashMap<>();
@@ -47,10 +47,11 @@ final class Widgets {
                 "newmoon", "New moon", "midnight", "Midnight");
         add(4, "system", "Memory and storage", "memory", "Memory", "storage", "Storage", "network", "Network",
                 "uptime", "Time since restart", "apps", "Installed apps", "android", "Android version",
-                "model", "TV model", "screen", "Screen", "cores", "Processor cores", "playing", "Now Playing");
+                "model", "TV model", "screen", "Screen", "cores", "Processor cores");
         add(5, "thought", "Thought of the day", "word", "Word of the day", "tip", "Remote tip", "dice", "Daily dice",
                 "coin", "Daily coin flip", "lucky", "Lucky number", "animal", "Zodiac year", "zodiac", "Star sign");
         add(7, "weather", "Weather now", "forecast", "Five days");
+        add(8, "photos", "Photos", "playing", "Now Playing");
         for (String zone : new String[]{"Asia/Kolkata", "Europe/London", "Europe/Paris", "Europe/Berlin",
                 "Europe/Madrid", "Europe/Rome", "Europe/Istanbul", "Europe/Moscow", "Africa/Cairo", "Africa/Lagos",
                 "Africa/Nairobi", "Africa/Johannesburg", "Asia/Dubai", "Asia/Karachi", "Asia/Dhaka", "Asia/Bangkok",

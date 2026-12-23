@@ -1,0 +1,52 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>GlassDock</title>
+<style>
+:root{color-scheme:light dark;--bg:#f2f2f7;--card:#fff;--fg:#1c1c1e;--dim:#6c6c70;--line:#e2e2e7;--blue:#007aff}
+@media(prefers-color-scheme:dark){:root{--bg:#000;--card:#1c1c1e;--fg:#fff;--dim:#98989f;--line:#38383a;--blue:#0a84ff}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.4 -apple-system,system-ui,sans-serif;padding:max(24px,env(safe-area-inset-top)) 16px 40px}
+main{max-width:480px;margin:0 auto}
+h1{font-size:30px;margin:8px 4px 2px}
+p{color:var(--dim);margin:0 4px 20px;font-size:15px}
+section{background:var(--card);border-radius:20px;padding:16px;margin:0 0 16px}
+label,button{display:flex;align-items:center;justify-content:center;width:100%;min-height:50px;border:0;border-radius:14px;background:var(--blue);color:#fff;font:inherit;font-weight:600;line-height:1.2;padding:10px 14px;text-align:center}
+label+label{margin-top:10px;background:transparent;color:var(--blue);border:1px solid var(--line)}
+label:focus-within,button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
+textarea{width:100%;min-height:92px;border:1px solid var(--line);border-radius:14px;background:transparent;color:inherit;font:inherit;padding:12px;margin:0 0 10px;resize:vertical}
+ul{list-style:none;margin:0;padding:0}
+li{display:flex;gap:12px;padding:10px 4px;border-top:1px solid var(--line);font-size:15px}
+li:first-child{border:0}
+li span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+li b{font-weight:600;color:var(--dim)}
+.busy{opacity:.45;pointer-events:none}
+</style></head><body><main>
+<h1>GlassDock</h1><p>{{What you send stays in your home network.}}</p>
+<section id="send">
+<label>{{Send photos or videos}}<input id="files" type="file" accept="image/*,video/*" multiple></label>
+<label>{{Set a wallpaper}}<input id="paper" type="file" accept="image/*"></label>
+</section>
+<section>
+<textarea id="text" maxlength="4000" placeholder="{{Type a text for the TV}}" aria-label="{{Type a text for the TV}}"></textarea>
+<button id="go" type="button">{{Send text}}</button>
+</section>
+<section id="log" hidden><ul id="list" aria-live="polite"></ul></section>
+<div id="words" hidden data-sent="{{Sent}}" data-failed="{{Not sent}}" data-kind="{{Not a picture or video}}" data-room="{{No room on the TV}}" data-closed="{{Open Send from phone on the TV again}}"></div>
+</main><script>
+(function(){
+var $=function(i){return document.getElementById(i)},w=$('words').dataset;
+function line(name){$('log').hidden=false;var li=document.createElement('li'),s=document.createElement('span'),b=document.createElement('b');
+s.textContent=name;b.textContent='0%';li.appendChild(s);li.appendChild(b);$('list').insertBefore(li,$('list').firstChild);return b}
+function send(to,body,name,then){var b=line(name),x=new XMLHttpRequest();x.open('POST',to);
+x.upload.onprogress=function(e){if(e.lengthComputable)b.textContent=Math.floor(100*e.loaded/e.total)+'%'};
+x.onload=function(){b.textContent=x.status===200?w.sent:x.status===415?w.kind:x.status===507||x.status===413?w.room:w.failed;then(x.status===200)};
+x.onerror=function(){b.textContent=w.closed;then(false)};x.send(body)}
+function all(input,to){input.onchange=function(){var list=[].slice.call(input.files),i=0;if(!list.length)return;$('send').classList.add('busy');
+(function next(){if(i===list.length){$('send').classList.remove('busy');input.value='';return}
+var f=list[i++];send(to+'?name='+encodeURIComponent(f.name),f,f.name,next)})()}}
+all($('files'),'file');all($('paper'),'wallpaper');
+$('go').onclick=function(){var t=$('text').value.trim();if(!t)return;send('text',t,t,function(ok){if(ok)$('text').value=''})};
+})();
+</script></body></html>

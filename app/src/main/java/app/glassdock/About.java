@@ -16,12 +16,13 @@ import java.util.function.Supplier;
 
 /** The small window that says what this TV is. */
 final class About extends Sheet {
+    static final String LOVE = "Built with \u2764\uFE0F in India by", MAKER = "Janakkumar Thakkar", HOUSE = "@ ZETRIXWEB INFOTECH LLP";
     private final Supplier<Bitmap> wallpaper;
     private final Runnable more;
     private final String[][] rows;
 
     About(Context c, boolean dark, Supplier<Bitmap> behind, Runnable more) {
-        super(c, dark, behind, 620, 780, Gravity.CENTER, 0, 0);
+        super(c, dark, behind, 620, 900, Gravity.CENTER, 0, 0);
         wallpaper = behind;
         this.more = more;
         ActivityManager.MemoryInfo m = new ActivityManager.MemoryInfo();
@@ -61,7 +62,7 @@ final class About extends Sheet {
     protected String describe() {
         StringBuilder out = new StringBuilder(Build.MODEL);
         for (String[] row : rows) out.append(". ").append(Text.t(row[0])).append(' ').append(row[1]);
-        return out + ". " + Text.t("More info\u2026");
+        return out + ". " + Text.t(LOVE) + " " + MAKER + " " + HOUSE + ". " + Text.t("More info\u2026");
     }
 
     @Override
@@ -87,5 +88,8 @@ final class About extends Sheet {
         }
         box(c, 200, 686, 420, 742, 28, Look.accent);
         label(c, "More info\u2026", 310, 723, 25, medium, Look.ink, Paint.Align.CENTER, 200);
+        label(c, LOVE, 310, 794, 21, regular, dim, Paint.Align.CENTER, 560);
+        label(c, MAKER, 310, 832, 28, bold, fg, Paint.Align.CENTER, 560);
+        label(c, HOUSE, 310, 864, 21, medium, dim, Paint.Align.CENTER, 560);
     }
 }

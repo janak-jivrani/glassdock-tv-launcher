@@ -5,7 +5,7 @@
     <uses-feature android:name="android.software.leanback" android:required="false" />
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-    <!-- Used by the weather widgets alone, see Weather.java. -->
+    <!-- For the weather widgets (Weather.java), and to receive files from a phone at home while that window is open (Phone.java). -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- Asked for only when the owner opens Wallpaper > Pictures on this TV. -->
@@ -13,6 +13,8 @@
     <!-- With the one above, asked for when the owner opens Finder. -->
     <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
+    <!-- Android 9 and older: asked for when the owner opens Send from phone. -->
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
     <!-- Close all in Settings > Close apps. Android 14 and newer ignore it. -->
     <uses-permission android:name="android.permission.KILL_BACKGROUND_PROCESSES" />
     <!-- Lets Uninstall in the app menu open Android's own confirmation. -->

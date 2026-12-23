@@ -36,6 +36,7 @@ public class Notices extends NotificationListenerService {
     private MediaController player;
     private Bitmap cover, small;
     private Bitmap art;
+    private int tint;
     private static volatile int count;
     private static volatile java.util.Map<String, Integer> counts = java.util.Collections.emptyMap();
     private final MediaController.Callback song = new MediaController.Callback() {
@@ -152,8 +153,48 @@ public class Notices extends NotificationListenerService {
         if (b == null) b = m.getBitmap(MediaMetadata.METADATA_KEY_DISPLAY_ICON);
         if (b == null) return;
         if (b != cover) small = Bitmap.createScaledBitmap(b, 200, 200, true);   // states change often, covers seldom
+        if (b != cover) tint = average(small);
         cover = b;
         art = small;
+    }
+
+    /** The colour of a cover, dark enough for white letters on it. */
+    private static int average(Bitmap b) {
+        Bitmap soft = b.getConfig() == Bitmap.Config.HARDWARE ? b.copy(Bitmap.Config.ARGB_8888, false) : b;
+        if (soft == null) return 0;
+        long r = 0, g = 0, l = 0;
+        int n = 0;
+        for (int y = 6; y < soft.getHeight(); y += 12) for (int x = 6; x < soft.getWidth(); x += 12, n++) {
+            int p = soft.getPixel(x, y);
+            r += p >> 16 & 255;
+            g += p >> 8 & 255;
+            l += p & 255;
+        }
+        if (n == 0) return 0;
+        float k = Math.min(1, 115f / Math.max(1, Math.max(r, Math.max(g, l)) / (float) n));
+        return 0xFF000000 | Math.round(r / (float) n * k) << 16 | Math.round(g / (float) n * k) << 8 | Math.round(l / (float) n * k);
+    }
+
+    /** The colour behind the widget, or 0 without a cover. */
+    static int tint() {
+        Notices s = self;
+        return s == null || s.art == null ? 0 : s.tint;
+    }
+
+    /** Milliseconds; 0 when the player does not say. */
+    static long length() {
+        MediaController c = playing();
+        MediaMetadata m = c == null ? null : c.getMetadata();
+        return m == null ? 0 : Math.max(0, m.getLong(MediaMetadata.METADATA_KEY_DURATION));
+    }
+
+    static long position() {
+        MediaController c = playing();
+        PlaybackState s = c == null ? null : c.getPlaybackState();
+        if (s == null || s.getPosition() < 0) return 0;
+        long since = s.getState() == PlaybackState.STATE_PLAYING && s.getLastPositionUpdateTime() > 0
+                ? android.os.SystemClock.elapsedRealtime() - s.getLastPositionUpdateTime() : 0;
+        return Math.min(length(), s.getPosition() + (long) (since * s.getPlaybackSpeed()));
     }
 
     static MediaController playing() {
