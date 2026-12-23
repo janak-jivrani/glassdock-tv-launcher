@@ -20,7 +20,10 @@ public class SaverActivity extends Activity {
     /** Any button ends it. On release, so that the home screen does not get half of the key press. */
     @Override
     public boolean dispatchKeyEvent(KeyEvent e) {
-        if (e.getAction() == KeyEvent.ACTION_UP && seenDown) finish();
+        if (e.getAction() == KeyEvent.ACTION_UP && seenDown) {
+            DockActivity.saverEnded(this);
+            finish();
+        }
         if (e.getAction() == KeyEvent.ACTION_DOWN) seenDown = true;
         return true;
     }

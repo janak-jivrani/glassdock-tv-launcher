@@ -6,9 +6,9 @@ import android.text.format.DateFormat;
 
 import java.util.Calendar;
 
-/** Something that is on for a while, by hand or every day between two hours: Focus and Night Shift. */
+/** Something that is on for a while, by hand or every day between two hours: the Focus modes and Night Shift. */
 final class Plan {
-    static final Plan FOCUS = new Plan("focus", 22, 7), SHIFT = new Plan("shift", 20, 7);
+    static final Plan SHIFT = new Plan("shift", 20, 7);
     static final long ALWAYS = Long.MAX_VALUE;
 
     private final String key;
@@ -18,6 +18,17 @@ final class Plan {
         this.key = key;
         this.from = from;
         this.to = to;
+    }
+
+    static Plan focus(int id) {
+        return new Plan(Focus.key(id), 22, 7);
+    }
+
+    /** Forgets everything about a Focus mode that is removed. */
+    void clear(Context c) {
+        SharedPreferences.Editor e = prefs(c).edit();
+        for (String part : new String[]{"_until", "_skip", "_pick", "_daily", "_from", "_to"}) e.remove(key + part);
+        e.apply();
     }
 
     private static SharedPreferences prefs(Context c) {

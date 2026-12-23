@@ -73,8 +73,8 @@ abstract class Sheet extends Dialog {
         this.dark = dark;
         glass.dark = dark;
         fg = dark ? 0xFFFFFFFF : 0xFF1C1C1E;
-        dim = dark ? 0xB3FFFFFF : 0xB31C1C1E;
-        tile = dark ? 0x24FFFFFF : 0x80FFFFFF;
+        dim = Look.contrast ? dark ? 0xF0FFFFFF : 0xF01C1C1E : dark ? 0xB3FFFFFF : 0xB31C1C1E;
+        tile = dark ? 0x24FFFFFF : Look.solid ? 0xFFFFFFFF : 0x80FFFFFF;
         panel.invalidate();
     }
 
@@ -118,8 +118,9 @@ abstract class Sheet extends Dialog {
         panel.setAlpha(0);
         panel.setPivotX(width * unit * (corner ? 1 : 0.5f));
         panel.setPivotY(corner ? 0 : height * unit / 2);
-        panel.setScaleX(corner ? 0.7f : 0.88f);
-        panel.setScaleY(corner ? 0.7f : 0.88f);
+        float from = Look.still ? 1 : corner ? 0.7f : 0.88f;
+        panel.setScaleX(from);
+        panel.setScaleY(from);
         panel.animate().alpha(1).scaleX(1).scaleY(1).setDuration(300)
                 .setInterpolator(new android.view.animation.DecelerateInterpolator(2.4f));
         refresh();
@@ -150,6 +151,16 @@ abstract class Sheet extends Dialog {
     protected void update() {
     }
 
+    /** OK was held, or Menu pressed; false when the window has no use for it. */
+    protected boolean hold() {
+        return false;
+    }
+
+    /** Play or Pause on the remote; false when the window has no use for it. */
+    protected boolean play() {
+        return false;
+    }
+
     /** A number key of the remote; false when the window has no use for it. */
     protected boolean digit(int n) {
         return false;
@@ -158,7 +169,7 @@ abstract class Sheet extends Dialog {
     protected final void label(Canvas c, String s, float x, float y, float size, Typeface face, int colour,
                                Paint.Align align, float room) {
         text.setTypeface(face);
-        text.setTextSize(size);
+        text.setTextSize(size * Look.text);
         text.setColor(colour);
         text.setTextAlign(align);
         s = Text.t(s);
@@ -206,6 +217,16 @@ abstract class Sheet extends Dialog {
         public boolean onKeyDown(int code, KeyEvent e) {
             if (isOk(code)) {
                 if (e.getRepeatCount() == 0) pressed = true;
+                else if (pressed && e.isLongPress() && Sheet.this.hold()) {
+                    pressed = false;   // letting go does nothing more
+                    refresh();
+                }
+                return true;
+            }
+            if (code == KeyEvent.KEYCODE_MENU && e.getRepeatCount() == 0 && Sheet.this.hold()
+                    || (code == KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE || code == KeyEvent.KEYCODE_SPACE) && e.getRepeatCount() == 0
+                    && Sheet.this.play()) {
+                refresh();
                 return true;
             }
             int n = code >= KeyEvent.KEYCODE_0 && code <= KeyEvent.KEYCODE_9 ? code - KeyEvent.KEYCODE_0

@@ -4,7 +4,7 @@
 
 ### A macOS-style home screen for Android TV and Google TV
 
-A glass Dock, System Settings, Control Center, several desktops, 80 widgets, Mac-style search, and light and dark mode.<br>
+A glass Dock, System Settings, Mission Control, Control Center, Finder, a Lock Screen, 80 widgets, Mac-style search, and light and dark mode.<br>
 **No ads. No sponsored rows. No tracking. No accounts. Under 1 MB.**
 
 [![Release](https://img.shields.io/github/v/release/janak-jivrani/glassdock-tv-launcher?label=download&color=0A84FF)](https://github.com/janak-jivrani/glassdock-tv-launcher/releases/latest)
@@ -41,9 +41,10 @@ Most TV home screens are built around adverts and suggestions. GlassDock shows y
 
 ### 🖥️ Dock and apps
 
-- **The Dock** holds up to 12 apps, and a dot marks the apps you have opened.
+- **The Dock** holds up to 12 apps, and a dot marks the apps you have opened. Apps you used last stand beside them, and so can folders: OK opens one right above the Dock.
 - **Your kind of Dock.** Three sizes, magnification if you like it, at the bottom, left or right, and hidden when you do not use it. It starts as on a Mac: at the bottom, without magnification.
 - **Several desktops.** Up to six, each with its own name, widgets and wallpaper. Press on past the end of the Dock, or use the channel keys, to slide to the next one.
+- **Mission Control** shows all desktops side by side. OK goes to one; hold OK to move, rename or remove it.
 - **All apps** in a grid: press Up.
 - **Folders.** Group apps under any name, such as Movies or News.
 - **Recent apps.** Press Home twice: the last app stands large in the middle, the others wait in a slanted pile beside it, as in Stage Manager.
@@ -54,6 +55,8 @@ Most TV home screens are built around adverts and suggestions. GlassDock shows y
 
 ![All apps](docs/apps.png)
 
+![Mission Control with two desktops](docs/mission.png)
+
 ### ⚙️ System Settings
 
 A window laid out like the one on the Mac: sidebar and search on the left, cards with switches, sliders and pop-up menus on the right. Wallpapers, looks, accent colours and icon styles are chosen from pictures.
@@ -63,6 +66,12 @@ A window laid out like the one on the Mac: sidebar and search on the left, cards
 ![Choosing the look, the accent colour and the icon style](docs/appearance.png)
 
 The TV's own pages (Wi-Fi, picture, sound, Bluetooth, storage, accounts, accessibility, date and time, updates) open from the same window. GlassDock lists only those your TV has.
+
+### 📁 Finder and Quick Look
+
+- **Finder** shows the pictures and videos on the TV and on USB drives, by folder or newest first. It stands first in the Dock.
+- **Quick Look** opens them full screen. Left and Right go through the folder, and OK pauses a video.
+- **Hold OK** on a picture to make it the wallpaper, or on a video to make it the screen saver.
 
 ### 👨‍👩‍👧 Kids mode, Screen Time and Shortcuts
 
@@ -79,22 +88,37 @@ Hold **Home**, or hold OK on the Apps, Inputs or Settings icon:
 - **Volume slider**, dark mode and sleep timer, without leaving the panel.
 - **Wi-Fi and Bluetooth** show their state and open the TV's page. Android does not let apps switch them.
 - **Now Playing** with cover, pause and skip.
-- **Notifications** in a list of their own, with banners. Press Right to clear one.
-- **Badges.** Red numbers on app icons count their notifications.
-- **Focus** keeps notification banners away: for an hour, until tomorrow, or every day between two times.
+- **Your own choice.** Edit controls adds, moves and removes tiles, 20 in all.
+- **Focus** keeps notification banners away: for an hour, until tomorrow, or every day between two times. Add modes such as Movie, Sleep or Work. Each can let chosen apps through, and change the look, the desktop and Night Shift while it is on.
+
+![Control Center](docs/control.png)
+
+### 🔔 Notification Center
+
+Press OK on the clock in the menu bar:
+
+- **One pile per app.** OK spreads it out, Right clears it.
+- **Widgets below**, up to eight of your choice.
+- **Banners and badges.** Red numbers on app icons count their notifications.
 
 Now Playing and notifications are **off until you allow them** in Settings > Notifications. GlassDock does not store them.
 
-![Control Center](docs/control.png)
+![Notification Center](docs/notifications.png)
+
+### 🔒 Lock Screen
+
+A large clock over the wallpaper after power-on, sleep and the screen saver, with a message if you like, and a PIN if you want one. It is off at first; turn it on in Settings > Lock Screen. It keeps small children out and is no full protection: "Forgot the PIN?" leads to the TV's own settings, so that nobody is locked out for good.
+
+![The Lock Screen](docs/lock.png)
 
 ### 📋 Menu bar
 
 Press **Up** in All apps until the menu bar opens. Left and Right move through it:
 
-- **The GlassDock menu:** About this TV, Settings, Recent apps, Close apps, Screen saver and Sleep.
+- **The GlassDock menu:** About this TV, Settings, Recent apps, Close apps, Screen saver, Lock Screen and Sleep.
 - **The app in focus:** Open, Move, Remove from Dock, App info and more.
-- **View** for the looks, and **Go** for All apps, Search and Inputs.
-- **The signs on the right:** Notifications, Control Center, Wi-Fi, and date and time.
+- **View** for the looks and Mission Control, and **Go** for Finder, All apps, Search and Inputs.
+- **The signs on the right:** notifications, Control Center, Wi-Fi, and the clock, which opens Notification Center.
 
 ![The menu bar](docs/menu.png)
 
@@ -137,9 +161,9 @@ Put up to 14 on screen, in any mix. The **widget gallery** shows each one live b
 
 ### 🎨 Looks
 
-- **Liquid glass.** Panels bend and soften the wallpaper behind them on Android 13 and newer. Older versions get frosted panels.
+- **Liquid glass.** Panels bend and soften the wallpaper behind them on Android 13 and newer. Older versions get frosted panels. A slider goes from clear to tinted.
 - **Four icon styles**, as on the latest macOS: Default, Dark, Clear glass, or Tinted in your accent colour. They work on every app.
-- **Light, dark or automatic**, with eight accent colours.
+- **Light, dark or automatic**, with eight accent colours, and a colour for folders.
 - **Soft motion.** Panels spring open, one panel turns into the next, and apps grow out of their icon.
 - **Ten wallpapers**, each with a light and a dark version, and a dynamic one that follows the sky from morning to night.
 - **Photo slideshow.** Your pictures as a wallpaper that changes every 5 or 15 minutes, every hour or every day.
@@ -154,7 +178,7 @@ Put up to 14 on screen, in any mix. The **widget gallery** shows each one live b
 
 ### 🌙 Screen saver and sleep timer
 
-- **Four screen savers:** a large clock over your dimmed wallpaper, a flip clock, moving colours, and your photos. All of them keep moving, so nothing burns in.
+- **Five screen savers:** a large clock over your dimmed wallpaper, a flip clock, moving colours, your photos, and your own videos without sound.
 - **Sleep timer.** Turns the TV off after 15, 30, 60 or 90 minutes. It warns you one minute before, and any button keeps the TV on.
 
 ![The screen saver](docs/saver.png)
@@ -163,6 +187,7 @@ Put up to 14 on screen, in any mix. The **widget gallery** shows each one live b
 
 - **English, हिन्दी and ગુજરાતી.** GlassDock follows the TV's language, or the one you choose. The Hindi and Gujarati texts have not been checked by native speakers yet, so corrections are very welcome.
 - **Screen readers.** Every item is announced with its name and position, such as "Netflix, 2 of 12".
+- **Easier to see.** Reduce motion, Reduce transparency, Increase contrast and three text sizes, in Settings > Accessibility.
 
 ## Remote control
 
@@ -172,7 +197,7 @@ Put up to 14 on screen, in any mix. The **widget gallery** shows each one live b
 | Up | Show all apps; from there on, search and the menu bar |
 | Down | Search |
 | OK | Open |
-| Hold OK, or Menu | App options; Control Center on the Apps, Inputs and Settings icons |
+| Hold OK, or Menu | App options; more choices in Finder and Mission Control; Control Center on the Apps, Inputs and Settings icons |
 | Back | Close a panel |
 | Home | Back to GlassDock |
 | Home twice | Recent apps, or what you choose |
@@ -269,7 +294,7 @@ GlassDock has no analytics and no accounts, and sends nothing about you anywhere
 | `WRITE_SECURE_SETTINGS` | Optional, granted over ADB. Switches the helper back on if Android drops it, and selects the screen saver. |
 | `REQUEST_DELETE_PACKAGES` | Opens Android's own uninstall question. |
 | `KILL_BACKGROUND_PROCESSES` | Closes apps on Android 13 and older. |
-| `READ_MEDIA_IMAGES` | Asked for only when you choose a picture as wallpaper, or a slideshow of the pictures on the TV. |
+| `READ_MEDIA_IMAGES`, `READ_MEDIA_VIDEO` | Asked for only when you open Finder, choose a picture as wallpaper, a slideshow, or videos as the screen saver. |
 | `INTERNET` | The weather, as described above. |
 | `ACCESS_NETWORK_STATE` | Shows the Wi-Fi symbol. |
 | `RECEIVE_BOOT_COMPLETED` | Checks the helper after power-on. |
@@ -301,7 +326,7 @@ Turn on **GlassDock Home button** in the TV's Settings > Accessibility. The time
 </details>
 
 <details>
-<summary><b>I forgot the PIN of the app lock or of Kids mode.</b></summary>
+<summary><b>I forgot the PIN of the app lock, the Lock Screen or Kids mode.</b></summary>
 
 Clear GlassDock's data in the TV's Settings > Apps, or run `adb shell pm clear app.glassdock`. That also resets your Dock, widgets, folders and wallpapers. Then turn on **GlassDock Home button** in Accessibility again.
 </details>
@@ -358,6 +383,9 @@ Android draws its own uninstall and permission questions. An app cannot restyle 
 | `Pane.java` | Where everything lies on a page of the Settings window |
 | `Spaces.java`, `Stacks.java`, `Weather.java` | Desktops, widget stacks, the weather |
 | `Kids.java`, `Usage.java`, `ScreenTime.java`, `Shortcut.java` | Kids mode, Screen Time, Shortcuts |
+| `Mission.java`, `DockFolder.java` | Mission Control, folders in the Dock |
+| `Finder.java`, `QuickLook.java`, `Media.java`, `Film.java` | Finder, Quick Look, the list of pictures and videos, playing a video |
+| `Controls.java`, `Focus.java` | The tiles of Control Center, the Focus modes |
 | `Backup.java`, `Files.java` | Backups |
 | `Folders.java`, `Lock.java`, `Look.java`, `Sounds.java` | Folders, app lock, accent colour, sounds |
 | `Glyphs.java` | The icons of menus and search |

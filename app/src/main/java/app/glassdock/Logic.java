@@ -92,7 +92,12 @@ final class Logic {
 
     /** The size of the Dock's parts, as wished or as much smaller as {@code n} magnified icons need to fit. */
     static float dockScale(float wish, int n, float mag, int side) {
-        float length = n * 108 + 26 + 44 + 92 * mag * 2.32f;
+        return dockScale(wish, n, mag, side, 1);
+    }
+
+    /** {@code splits}: how many lines stand between its parts. */
+    static float dockScale(float wish, int n, float mag, int side, int splits) {
+        float length = n * 108 + 26 * splits + 44 + 92 * mag * 2.32f;
         return Math.min(wish, (side == 0 ? 1880 : 990) / length);
     }
 

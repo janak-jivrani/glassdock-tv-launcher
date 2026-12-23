@@ -48,13 +48,13 @@ final class Glass extends Drawable {
             r.set(-pos[0], -pos[1], m.widthPixels - pos[0], m.heightPixels - pos[1]);
             c.drawBitmap(b, null, r, p);
         }
-        c.drawColor(dark ? b == null ? 0xF0242428 : 0xA6242428 : b == null ? 0xF2F4F4F7 : 0xB8F6F6F9);
+        c.drawColor(Look.tint(dark ? b == null ? 0xF0242428 : 0xA6242428 : b == null ? 0xF2F4F4F7 : 0xB8F6F6F9));
         c.restore();
         r.set(getBounds());
         r.inset(m.density / 2, m.density / 2);
         p.setStyle(Paint.Style.STROKE);
         p.setStrokeWidth(m.density);
-        p.setColor(dark ? 0x4DFFFFFF : 0xD9FFFFFF);
+        p.setColor(Look.contrast ? dark ? 0xFFFFFFFF : 0xFF3A3A3C : dark ? 0x4DFFFFFF : 0xD9FFFFFF);
         c.drawRoundRect(r, radius, radius, p);
         p.setStyle(Paint.Style.FILL);
         p.setColor(0xFF000000);

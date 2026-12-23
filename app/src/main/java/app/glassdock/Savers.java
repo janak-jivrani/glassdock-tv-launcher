@@ -12,6 +12,7 @@ import android.graphics.Shader;
 import android.os.SystemClock;
 import android.text.format.DateFormat;
 import android.view.View;
+import android.widget.FrameLayout;
 
 import java.util.Calendar;
 import java.util.List;
@@ -19,8 +20,8 @@ import java.util.Locale;
 
 /** What the screen saver shows. Everything in them moves, so nothing burns into the screen. */
 final class Savers {
-    static final String[] NAMES = {"GlassDock clock", "Flip clock", "Moving colours", "Photos"};
-    static final int PHOTOS = 3;
+    static final String[] NAMES = {"GlassDock clock", "Flip clock", "Moving colours", "Photos", "Videos"};
+    static final int PHOTOS = 3, VIDEOS = 4;
 
     private Savers() {
     }
@@ -33,6 +34,7 @@ final class Savers {
     static View create(Context c) {
         int style = style(c);
         return style == 1 ? new Flip(c) : style == 2 ? new Colours(c) : style == PHOTOS ? new Slides(c)
+                : style == VIDEOS && !Media.films(c).isEmpty() ? new Movies(c)
                 : new SaverService.Clock(c);
     }
 
@@ -236,6 +238,57 @@ final class Savers {
             c.drawText(time(getContext(), Calendar.getInstance()), right ? 1830 : 90, y, paint);
             paint.clearShadowLayer();
             c.restore();
+        }
+    }
+
+    /** The owner's videos without sound, one after another, with the time in a corner. */
+    static final class Movies extends FrameLayout {
+        private final List<android.net.Uri> films;
+        private final Film film;
+        private int at, broken;
+
+        Movies(Context c) {
+            super(c);
+            films = Media.films(c);
+            setBackgroundColor(0xFF000000);
+            film = new Film(c, true, true, () -> next(false), () -> next(true));
+            addView(film);
+            addView(new Corner(c));
+            film.play(films.get(0));
+        }
+
+        private void next(boolean failed) {
+            broken = failed ? broken + 1 : 0;
+            if (broken >= films.size()) {   // none of them can be played
+                removeAllViews();
+                addView(new SaverService.Clock(getContext()));
+                return;
+            }
+            at = (at + 1) % films.size();
+            film.play(films.get(at));
+        }
+    }
+
+    /** The time in one of the four corners, in another one every five minutes. */
+    private static final class Corner extends View {
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+        Corner(Context c) {
+            super(c);
+            paint.setTypeface(getResources().getFont(R.font.inter_semibold));
+            paint.setTextSize(84);
+            paint.setColor(0xE6FFFFFF);
+            paint.setShadowLayer(18, 0, 3, 0x99000000);
+        }
+
+        @Override
+        protected void onDraw(Canvas c) {
+            c.scale(getWidth() / 1920f, getHeight() / 1080f);
+            int corner = (int) (System.currentTimeMillis() / 300_000 % 4);
+            boolean right = corner == 1 || corner == 2;
+            paint.setTextAlign(right ? Paint.Align.RIGHT : Paint.Align.LEFT);
+            c.drawText(time(getContext(), Calendar.getInstance()), right ? 1830 : 90, corner < 2 ? 980 : 150, paint);
+            postInvalidateDelayed(1000);
         }
     }
 }

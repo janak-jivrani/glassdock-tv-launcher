@@ -25,7 +25,7 @@ final class Shortcut {
     static boolean valid(String step) {
         return Arrays.asList(PLAIN).contains(step) || step.matches("volume=([0-9]|[1-9][0-9]|100)")
                 || step.matches("sleep=[1-9][0-9]{0,2}") || step.matches("space=[1-9][0-9]?")
-                || step.matches("app=[A-Za-z0-9_.]+");
+                || step.matches("app=[A-Za-z0-9_.]+") || step.matches("focus=[1-9][0-9]?");
     }
 
     /** The part of a step behind the equals sign. */

@@ -148,9 +148,14 @@ final class Wallpapers {
 
     /** The saved choice; without one, the owner's copied-in picture if there is any, else the first painting. */
     static String choice(Context c) {
+        return choice(c, c.getSharedPreferences("dock_home", Context.MODE_PRIVATE).getInt("space", 1));
+    }
+
+    /** The same for any desktop, by its number. */
+    static String choice(Context c, int space) {
         boolean own = new File(c.getExternalFilesDir(null), "wallpaper-light.jpg").exists();
         android.content.SharedPreferences p = c.getSharedPreferences("dock_home", Context.MODE_PRIVATE);
-        String saved = p.getString(Spaces.key("wallpaper", p.getInt("space", 1)), p.getString("wallpaper", own ? "own" : IDS[0]));
+        String saved = p.getString(Spaces.key("wallpaper", space), p.getString("wallpaper", own ? "own" : IDS[0]));
         if (saved.startsWith(FILE) && !new File(folder(c), saved.substring(FILE.length())).exists()) saved = own ? "own" : IDS[0];
         return saved.equals("own") && !own ? IDS[0] : saved;
     }
