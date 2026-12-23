@@ -1,0 +1,36 @@
+name: "💼 Development project enquiry"
+description: Have a launcher, TV app or other software built or customised
+title: "Enquiry: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for your interest. **Issues are public:** leave out phone numbers, email addresses, budgets and anything confidential. We will reply here and agree on a private way to talk.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What do you need?
+      options:
+        - A branded or customised version of GlassDock
+        - A launcher for hotels, shops, offices or schools
+        - A new Android TV or Google TV app
+        - A new feature in GlassDock
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Describe the project
+      description: What should it do, and who will use it?
+    validations:
+      required: true
+  - type: input
+    id: devices
+    attributes:
+      label: Which devices, and about how many?
+      placeholder: "For example: 40 Google TV sets, Android 12"
+  - type: input
+    id: when
+    attributes:
+      label: When do you need it?

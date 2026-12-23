@@ -98,6 +98,75 @@ final class Logic {
         return names[(int) Math.floor(age / 29.530588853 * 8 + 0.5) % 8];
     }
 
+    /** How well a search fits a name: 0 the name starts with it, 1 its words do, 2 it occurs inside, -1 not at all. */
+    static int rank(String name, String query) {
+        String n = name.toLowerCase(java.util.Locale.ROOT), q = query.trim().toLowerCase(java.util.Locale.ROOT);
+        if (n.startsWith(q)) return 0;
+        boolean words = true;
+        for (String part : q.split("\\s+")) words &= (" " + n).contains(" " + part);
+        return words ? 1 : n.contains(q) ? 2 : -1;
+    }
+
+    /** The answer to a sum such as "12*7" or "(3+4)/2", or null when the text is no complete sum. */
+    static String sum(String text) {
+        String s = text.replace(" ", "").replace('\u00d7', '*').replace('x', '*').replace('\u00f7', '/')
+                .replace('\u2212', '-').replace(',', '.');
+        if (!s.matches("[-0-9.+*/()%]+") || !s.matches(".*[0-9)%][-+*/%].*")) return null;
+        int[] at = {0};
+        double v = terms(s, at);
+        if (at[0] != s.length() || Double.isNaN(v) || Double.isInfinite(v) || Math.abs(v) >= 1e15) return null;
+        return new java.math.BigDecimal(v).round(new java.math.MathContext(12)).stripTrailingZeros().toPlainString();
+    }
+
+    private static double terms(String s, int[] at) {
+        double v = factors(s, at);
+        while (at[0] < s.length() && (s.charAt(at[0]) == '+' || s.charAt(at[0]) == '-')) {
+            boolean plus = s.charAt(at[0]++) == '+';
+            double next = factors(s, at);
+            v = plus ? v + next : v - next;
+        }
+        return v;
+    }
+
+    private static double factors(String s, int[] at) {
+        double v = number(s, at);
+        while (at[0] < s.length() && (s.charAt(at[0]) == '*' || s.charAt(at[0]) == '/')) {
+            boolean times = s.charAt(at[0]++) == '*';
+            double next = number(s, at);
+            v = times ? v * next : v / next;
+        }
+        return v;
+    }
+
+    /** NaN stands for "not a number here"; it makes the whole sum invalid. */
+    private static double number(String s, int[] at) {
+        if (at[0] >= s.length()) return Double.NaN;
+        double v;
+        char c = s.charAt(at[0]);
+        if (c == '-') {
+            at[0]++;
+            return -number(s, at);
+        }
+        if (c == '(') {
+            at[0]++;
+            v = terms(s, at);
+            if (at[0] >= s.length() || s.charAt(at[0]++) != ')') return Double.NaN;
+        } else {
+            int from = at[0];
+            while (at[0] < s.length() && (Character.isDigit(s.charAt(at[0])) || s.charAt(at[0]) == '.')) at[0]++;
+            try {
+                v = Double.parseDouble(s.substring(from, at[0]));
+            } catch (NumberFormatException e) {
+                return Double.NaN;
+            }
+        }
+        while (at[0] < s.length() && s.charAt(at[0]) == '%') {
+            at[0]++;
+            v /= 100;
+        }
+        return v;
+    }
+
     /** How far from the centre a tick of the clock face ends: on a rounded square, not on a circle. */
     static float tick(double angle) {
         double x = Math.abs(Math.sin(angle)), y = Math.abs(Math.cos(angle));

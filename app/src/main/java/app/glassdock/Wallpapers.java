@@ -1,11 +1,17 @@
 package app.glassdock;
 
+import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RadialGradient;
+import android.graphics.RectF;
 import android.graphics.Shader;
+
+import java.io.File;
 
 /** Wallpapers painted in code, so they cost no download. Each has a light and a dark version. */
 final class Wallpapers {
@@ -27,6 +33,43 @@ final class Wallpapers {
             {{0xFFF6E3FF, 0xFFD59BFF, 0xFFFF9CCB, 0xFF9DB1FF}, {0xFF12061F, 0xFF6B1FA3, 0xFFA81F69, 0xFF2D36A6}}};
 
     private Wallpapers() {
+    }
+
+    /** The saved choice; without one, the owner's copied-in picture if there is any, else the first painting. */
+    static String choice(Context c) {
+        boolean own = new File(c.getExternalFilesDir(null), "wallpaper-light.jpg").exists();
+        String saved = c.getSharedPreferences("dock_home", Context.MODE_PRIVATE).getString("wallpaper", own ? "own" : IDS[0]);
+        return saved.equals("own") && !own ? IDS[0] : saved;
+    }
+
+    /** Draws a wallpaper over the whole canvas; a missing or damaged picture becomes the first painting. */
+    static void draw(Context context, Canvas c, String choice, boolean dark) {
+        Bitmap own = choice.equals("own") ? picture(context, dark ? "wallpaper-dark.jpg" : "wallpaper-light.jpg")
+                : choice.equals("picked") ? picture(context, "wallpaper-picked.jpg") : null;
+        if (own == null) {
+            paint(c, choice, dark);
+            return;
+        }
+        float k = Math.max(c.getWidth() / (float) own.getWidth(), c.getHeight() / (float) own.getHeight());
+        float x = c.getWidth() / 2f, y = c.getHeight() / 2f, w = own.getWidth() * k / 2, h = own.getHeight() * k / 2;
+        c.drawBitmap(own, null, new RectF(x - w, y - h, x + w, y + h), new Paint(Paint.FILTER_BITMAP_FLAG));
+        own.recycle();
+    }
+
+    /** Reads the owner's picture at about screen size, however large the file is; null when missing or broken. */
+    private static Bitmap picture(Context c, String name) {
+        String path = new File(c.getExternalFilesDir(null), name).getPath();
+        BitmapFactory.Options o = new BitmapFactory.Options();
+        o.inJustDecodeBounds = true;
+        BitmapFactory.decodeFile(path, o);
+        if (o.outWidth <= 0) return null;
+        o.inSampleSize = Logic.sample(o.outWidth, o.outHeight, 1920, 1080);
+        o.inJustDecodeBounds = false;
+        try {
+            return BitmapFactory.decodeFile(path, o);
+        } catch (OutOfMemoryError e) {
+            return null;
+        }
     }
 
     static void paint(Canvas c, String id, boolean dark) {

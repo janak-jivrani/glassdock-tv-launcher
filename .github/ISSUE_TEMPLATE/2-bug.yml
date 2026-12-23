@@ -1,0 +1,22 @@
+name: "🐞 Something does not work"
+description: Report a problem
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+      description: List the buttons you pressed, in order.
+    validations:
+      required: true
+  - type: input
+    id: tv
+    attributes:
+      label: TV model and Android version
+      description: On the TV, see Settings > System > About.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: GlassDock version
+      placeholder: 1.1.0

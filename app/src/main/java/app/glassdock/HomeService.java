@@ -1,17 +1,24 @@
 package app.glassdock;
 
 import android.accessibilityservice.AccessibilityService;
+import android.content.BroadcastReceiver;
 import android.content.ComponentName;
 import android.content.ContentResolver;
 import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
+import android.graphics.PixelFormat;
+import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.provider.Settings;
+import android.view.Gravity;
 import android.view.KeyEvent;
+import android.view.View;
+import android.view.WindowManager;
 import android.view.accessibility.AccessibilityEvent;
 
 import java.util.HashSet;
@@ -31,9 +38,32 @@ public class HomeService extends AccessibilityService {
     private final Handler main = new Handler(Looper.getMainLooper());
     private boolean provisioned;
 
+    private static volatile HomeService self;
+    private volatile long sleepAt;
+    private boolean warning;
+    private View banner;
+    private final Runnable hide = this::hideBanner;
+    private final Runnable warn = () -> {
+        warning = true;
+        showBanner("The TV turns off in 1 minute", "Press any button to keep it on.");
+    };
+    private final Runnable off = () -> {
+        setSleep(0);
+        performGlobalAction(GLOBAL_ACTION_LOCK_SCREEN);
+    };
+    /** Switched off by hand: a timer left over from today must not strike tomorrow. */
+    private final BroadcastReceiver screenOff = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            setSleep(0);
+        }
+    };
+
     @Override
     protected void onServiceConnected() {
         connected = true;
+        self = this;
+        Text.load(this);
         homes.clear();
         for (ResolveInfo r : getPackageManager().queryIntentActivities(new Intent(Intent.ACTION_MAIN)
                 .addCategory(Intent.CATEGORY_HOME), PackageManager.MATCH_DISABLED_COMPONENTS)) {
@@ -52,8 +82,68 @@ public class HomeService extends AccessibilityService {
         if (Logic.replaces(e.getPackageName().toString(), e.getClassName().toString(), homes)) goHome();
     }
 
+    /** Turns the TV off after some minutes; 0 cancels. Tells whether the timer can work here. */
+    static boolean sleepAfter(int minutes) {
+        if (self == null || Build.VERSION.SDK_INT < 28) return false;
+        self.setSleep(minutes);
+        return true;
+    }
+
+    /** Minutes until the TV turns off, or 0 when no timer runs. */
+    static int sleepLeft() {
+        HomeService s = self;
+        return s == null || s.sleepAt == 0 ? 0
+                : (int) Math.max(1, (s.sleepAt - SystemClock.elapsedRealtime() + 59_999) / 60_000);
+    }
+
+    private void setSleep(int minutes) {
+        main.removeCallbacks(warn);
+        main.removeCallbacks(off);
+        hideBanner();
+        warning = false;
+        if (sleepAt != 0) unregisterReceiver(screenOff);
+        sleepAt = 0;
+        if (minutes <= 0) return;
+        sleepAt = SystemClock.elapsedRealtime() + minutes * 60_000L;
+        registerReceiver(screenOff, new IntentFilter(Intent.ACTION_SCREEN_OFF));
+        main.postDelayed(warn, (minutes - 1) * 60_000L);
+        main.postDelayed(off, minutes * 60_000L);
+    }
+
+    private void showBanner(String title, String text) {
+        hideBanner();
+        View v = MacAlert.banner(this, title, text);
+        float dp = getResources().getDisplayMetrics().density;
+        WindowManager.LayoutParams p = new WindowManager.LayoutParams(WindowManager.LayoutParams.WRAP_CONTENT,
+                WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE,
+                PixelFormat.TRANSLUCENT);
+        p.gravity = Gravity.TOP | Gravity.RIGHT;
+        p.x = Math.round(20 * dp);
+        p.y = Math.round(40 * dp);
+        try {
+            getSystemService(WindowManager.class).addView(v, p);
+            banner = v;
+        } catch (RuntimeException ignored) {
+            // Without the banner the timer still works.
+        }
+    }
+
+    private void hideBanner() {
+        main.removeCallbacks(hide);
+        if (banner != null) getSystemService(WindowManager.class).removeView(banner);
+        banner = null;
+    }
+
     @Override
     protected boolean onKeyEvent(KeyEvent e) {
+        if (warning && e.getAction() == KeyEvent.ACTION_DOWN) {
+            main.post(() -> {
+                setSleep(0);
+                showBanner("Sleep timer is off", "The TV stays on.");
+                main.postDelayed(hide, 3000);
+            });
+        }
         if (e.getKeyCode() != KeyEvent.KEYCODE_HOME || !ready()) return false;
         // Android waits half a second for this answer and then opens its own home screen. So answer first, act after.
         if (e.getAction() == KeyEvent.ACTION_DOWN && e.getRepeatCount() == 0) main.post(this::goHome);
@@ -86,6 +176,8 @@ public class HomeService extends AccessibilityService {
     @Override
     public boolean onUnbind(Intent intent) {
         connected = false;
+        self = null;
+        setSleep(0);
         return super.onUnbind(intent);
     }
 

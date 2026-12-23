@@ -13,3 +13,8 @@ disabled-by-me.txt
 /restore.sh
 # Your own wallpapers
 wallpaper-*.jpg
+# Signing keys never belong here
+*.p12
+*.jks
+*.keystore
+signing.properties

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- English is the text in the code. To add a language, copy values-hi/phrases.xml to values-xx and translate the
+         part after each bar. Keep every # (a number) and %s (a name). Then add the language to Text.java. -->
+    <string-array name="phrases" />
+</resources>

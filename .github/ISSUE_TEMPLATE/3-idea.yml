@@ -1,0 +1,9 @@
+name: "💡 Idea or translation"
+description: Suggest a feature, a widget, or a better translation
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like?
+    validations:
+      required: true

@@ -27,7 +27,7 @@ if [ -n "$LIGHT" ]; then
   adb -s "$TV" push "$DARK" "$DIR/wallpaper-dark.jpg" >/dev/null
 fi
 
-sh_tv am start -n $PKG/.DockActivity >/dev/null
+sh_tv am start -a android.intent.action.MAIN -c android.intent.category.HOME -n $PKG/.DockActivity >/dev/null
 sleep 4
 sh_tv input keyevent KEYCODE_HOME
 sleep 3

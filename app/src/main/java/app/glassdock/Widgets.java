@@ -106,8 +106,8 @@ final class Widgets {
         String known = NAMES.get(id);
         if (known != null) return known;
         if (id.startsWith("city:")) return city(id.substring(5));
-        if (id.startsWith("note:")) return "Note: " + unhex(id.substring(5));
-        if (id.startsWith("count:")) return "Countdown: " + unhex(id.substring(15));
+        if (id.startsWith("note:")) return Text.f("Note: %s", unhex(id.substring(5)));
+        if (id.startsWith("count:")) return Text.f("Countdown: %s", unhex(id.substring(15)));
         return id;
     }
 
@@ -178,8 +178,8 @@ final class Widgets {
 
     private static String[] days(int n, String name) {
         if (n == 0) return new String[]{"Today", name};
-        return new String[]{String.valueOf(Math.abs(n)), (Math.abs(n) == 1 ? "day" : "days")
-                + (n > 0 ? " to " : " since ") + name};
+        String pattern = (Math.abs(n) == 1 ? "day" : "days") + (n > 0 ? " to %s" : " since %s");
+        return new String[]{String.valueOf(Math.abs(n)), Text.f(pattern, Text.t(name))};
     }
 
     /** How full a ring widget is, from 0 to 1, or -1 when the id is not a ring made from the date. */

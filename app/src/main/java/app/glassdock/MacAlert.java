@@ -33,6 +33,7 @@ final class MacAlert extends Dialog {
     private final int fg, dim, fill;
     private final Typeface regular, medium, semibold;
     private View first;
+    private static MacAlert open;
 
     MacAlert(Context c, boolean dark, String title, String message) {
         super(c, android.R.style.Theme_Translucent_NoTitleBar);
@@ -76,7 +77,7 @@ final class MacAlert extends Dialog {
 
     private TextView text(String s, float size, Typeface face, int color) {
         TextView t = new TextView(getContext());
-        t.setText(s);
+        t.setText(Text.t(s));
         t.setTextSize(size);
         t.setTypeface(face);
         t.setTextColor(color);
@@ -92,8 +93,12 @@ final class MacAlert extends Dialog {
 
     /** Cancel on the left, the action on the right, as on a desktop. */
     private View buttons(String action, Runnable then) {
+        return buttons("Cancel", null, action, then);
+    }
+
+    private View buttons(String other, Runnable otherwise, String action, Runnable then) {
         LinearLayout row = new LinearLayout(getContext());
-        TextView cancel = button("Cancel", null), ok = button(action, then);
+        TextView cancel = button(other, otherwise), ok = button(action, then);
         row.addView(cancel, new LinearLayout.LayoutParams(0, px(34), 1));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, px(34), 1);
         lp.leftMargin = px(8);
@@ -119,9 +124,15 @@ final class MacAlert extends Dialog {
         return b;
     }
 
+    /** Only a message; the action button has the focus. */
+    void tell(String other, Runnable otherwise, String action, Runnable then) {
+        first = buttons(other, otherwise, action, then);
+        show();
+    }
+
     void askText(String hint, String action, Consumer<String> then) {
         EditText field = new EditText(getContext());
-        field.setHint(hint);
+        field.setHint(Text.t(hint));
         field.setHintTextColor(dim);
         field.setTextColor(fg);
         field.setTypeface(regular);
@@ -169,7 +180,46 @@ final class MacAlert extends Dialog {
     @Override
     protected void onStart() {
         super.onStart();
+        open = this;
         if (first != null) first.requestFocus();
+    }
+
+    @Override
+    protected void onStop() {
+        if (open == this) open = null;
+        super.onStop();
+    }
+
+    static boolean isOpen() {
+        return open != null;
+    }
+
+    /** Closes the alert on screen, if any: another screen is coming to the front. */
+    static void closeOpen() {
+        if (open != null) open.dismiss();
+    }
+
+    /** A notification banner as a view of its own, for showing over other apps. */
+    static View banner(Context c, String title, String message) {
+        float dp = c.getResources().getDisplayMetrics().density;
+        LinearLayout box = new LinearLayout(c);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(Math.round(16 * dp), Math.round(11 * dp), Math.round(16 * dp), Math.round(12 * dp));
+        GradientDrawable back = new GradientDrawable();
+        back.setColor(0xF02A2A2E);
+        back.setCornerRadius(18 * dp);
+        back.setStroke(Math.round(dp), 0x40FFFFFF);
+        box.setBackground(back);
+        String[] lines = {title, message};
+        for (int i = 0; i < 2; i++) {
+            TextView t = new TextView(c);
+            t.setText(Text.t(lines[i]));
+            t.setTextSize(i == 0 ? 14 : 12);
+            t.setTextColor(i == 0 ? 0xFFFFFFFF : 0xB3FFFFFF);
+            t.setTypeface(c.getResources().getFont(i == 0 ? R.font.inter_semibold : R.font.inter_regular));
+            box.addView(t);
+        }
+        return box;
     }
 
     /** Day, month and year side by side: Left and Right choose one, Up and Down change it, OK moves on. */
@@ -186,6 +236,14 @@ final class MacAlert extends Dialog {
             setFocusableInTouchMode(true);
             setClickable(true);
             setDefaultFocusHighlightEnabled(false);
+            describe();
+        }
+
+        /** For screen readers: the whole date, spoken again whenever it changes. */
+        private void describe() {
+            String date = java.text.DateFormat.getDateInstance(java.text.DateFormat.FULL).format(day.getTime());
+            setContentDescription(date);
+            announceForAccessibility(date);
         }
 
         @Override
@@ -199,6 +257,7 @@ final class MacAlert extends Dialog {
             } else if (code == KeyEvent.KEYCODE_DPAD_LEFT) at = Math.max(0, at - 1);
             else if (code == KeyEvent.KEYCODE_DPAD_RIGHT) at = Math.min(2, at + 1);
             else return super.onKeyDown(code, e);
+            describe();
             invalidate();
             return true;
         }
