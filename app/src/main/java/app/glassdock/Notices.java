@@ -37,6 +37,7 @@ public class Notices extends NotificationListenerService {
     private Bitmap cover, small;
     private Bitmap art;
     private static volatile int count;
+    private static volatile java.util.Map<String, Integer> counts = java.util.Collections.emptyMap();
     private final MediaController.Callback song = new MediaController.Callback() {
         @Override
         public void onMetadataChanged(MediaMetadata m) {
@@ -68,7 +69,7 @@ public class Notices extends NotificationListenerService {
     @Override
     public void onListenerConnected() {
         self = this;
-        count = list().size();
+        recount();
         try {
             MediaSessionManager m = getSystemService(MediaSessionManager.class);
             ComponentName me = new ComponentName(this, Notices.class);
@@ -89,14 +90,22 @@ public class Notices extends NotificationListenerService {
 
     @Override
     public void onNotificationPosted(StatusBarNotification n) {
-        count = list().size();
+        recount();
         tell(shown(n) ? n : null);
     }
 
     @Override
     public void onNotificationRemoved(StatusBarNotification n) {
-        count = list().size();
+        recount();
         tell(null);
+    }
+
+    private static void recount() {
+        List<StatusBarNotification> all = list();
+        java.util.Map<String, Integer> by = new java.util.HashMap<>();
+        for (StatusBarNotification n : all) by.merge(n.getPackageName(), 1, Integer::sum);
+        count = all.size();
+        counts = by;
     }
 
     private void tell(StatusBarNotification n) {
@@ -228,6 +237,12 @@ public class Notices extends NotificationListenerService {
     /** Counted when notifications come and go, so that drawing never has to ask Android. */
     static int count() {
         return self == null ? 0 : count;
+    }
+
+    /** How many notifications an app has, for the badge on its icon. */
+    static int count(String pkg) {
+        Integer n = self == null ? null : counts.get(pkg);
+        return n == null ? 0 : n;
     }
 
     static void clear(StatusBarNotification n) {

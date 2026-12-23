@@ -42,6 +42,9 @@ final class Glass extends Drawable {
         c.clipPath(shape);
         if (b != null) {
             on.getLocationOnScreen(pos);
+            // Where the window will rest: while it springs open it is drawn once, yet still small.
+            pos[0] -= Math.round(on.getPivotX() * (1 - on.getScaleX()));
+            pos[1] -= Math.round(on.getPivotY() * (1 - on.getScaleY()));
             r.set(-pos[0], -pos[1], m.widthPixels - pos[0], m.heightPixels - pos[1]);
             c.drawBitmap(b, null, r, p);
         }

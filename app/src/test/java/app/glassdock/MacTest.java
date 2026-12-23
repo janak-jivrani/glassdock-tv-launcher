@@ -119,4 +119,69 @@ public class MacTest {
         assertEquals(0xFFFFFFFF, Look.inkOn(Look.COLOURS[0]));
         assertEquals(0xFF1C1C1E, Look.inkOn(0xFFFFC600));
     }
+
+    private static int[] square(int back, int symbol) {
+        int[] px = new int[48 * 48];
+        for (int i = 0; i < px.length; i++) px[i] = i % 48 > 16 && i % 48 < 32 && i / 48 > 16 && i / 48 < 32 ? symbol : back;
+        return px;
+    }
+
+    @Test public void iconStylesTellTheSymbolFromItsBackground() {
+        int middle = 24 * 48 + 24;
+        int[] blue = square(0xFF0060FF, 0xFFFFFFFF), black = square(0xFFFFFFFF, 0xFF000000);
+        for (int style = IconStyle.DARK; style <= IconStyle.TINTED; style++) for (int[] px : new int[][]{blue, black}) {
+            int[] out = IconStyle.symbol(px, 48, 0xFFFFFFFF, style, 0xFFFF8000);
+            assertEquals("background " + style, 0, out[0] >>> 24);
+            assertTrue("symbol " + style, out[middle] >>> 24 > 200);
+        }
+        int dark = IconStyle.symbol(blue, 48, 0xFFFFFFFF, IconStyle.DARK, 0)[middle];
+        assertTrue("white on blue becomes blue", (dark & 255) > 200 && (dark >> 16 & 255) < 80);
+        assertEquals(0xFFFFFFFF, IconStyle.symbol(black, 48, 0xFFFFFFFF, IconStyle.DARK, 0)[middle]);
+        assertEquals(0xFFFFFF, IconStyle.symbol(black, 48, 0, IconStyle.CLEAR, 0)[middle] & 0xFFFFFF);
+        int tinted = IconStyle.symbol(blue, 48, 0, IconStyle.TINTED, 0xFFFF8000)[middle];
+        assertTrue((tinted >> 16 & 255) > (tinted & 255));
+    }
+
+    @Test public void iconStylesKeepPicturesAndTransparentIcons() {
+        int[] photo = new int[48 * 48];
+        for (int i = 0; i < photo.length; i++) photo[i] = 0xFF000000 | i % 48 * 5 << 16 | i / 48 * 5;
+        for (int p : IconStyle.symbol(photo, 48, 0xFFFFFFFF, IconStyle.DARK, 0)) assertEquals(255, p >>> 24);
+        int[] clear = square(0, 0xFFFF0000), out = IconStyle.symbol(clear, 48, 0xFFFFFFFF, IconStyle.DARK, 0);
+        assertEquals(0, out[0] >>> 24);
+        assertEquals(0xFFFF0000, out[24 * 48 + 24]);
+    }
+
+    @Test public void plansFollowTheClock() {
+        assertTrue(Plan.inside(23, 22, 7) && Plan.inside(0, 22, 7) && Plan.inside(6, 22, 7));
+        assertFalse(Plan.inside(7, 22, 7) || Plan.inside(21, 22, 7) || Plan.inside(12, 9, 12) || Plan.inside(8, 9, 12));
+        assertTrue(Plan.inside(9, 9, 12) && Plan.inside(3, 5, 5));
+        assertTrue("by hand", Plan.on(100, 12, 200, 0, false, 22, 7));
+        assertFalse("over", Plan.on(200, 12, 200, 0, false, 22, 7));
+        assertTrue("timetable", Plan.on(100, 23, 0, 0, true, 22, 7));
+        assertFalse("switched off for tonight", Plan.on(100, 23, 0, 150, true, 22, 7));
+        assertTrue("and back tomorrow", Plan.on(150, 23, 0, 150, true, 22, 7));
+        assertFalse(Plan.on(100, 23, 0, 0, false, 22, 7));
+    }
+
+    @Test public void theNextHourIsAlwaysAhead() {
+        long now = 1_790_000_000_000L;
+        for (int i = 0; i < 48; i++) for (int hour = 0; hour < 24; hour++) {
+            long at = now + i * 1_800_000L, next = Plan.next(at, hour);
+            assertTrue(next > at && next - at <= 25 * 3_600_000L);
+            java.util.Calendar c = java.util.Calendar.getInstance();
+            c.setTimeInMillis(next);
+            assertEquals(0, c.get(java.util.Calendar.MINUTE));
+        }
+    }
+
+    @Test public void theSlideshowShowsEveryPictureBeforeRepeating() {
+        for (int n = 1; n <= 120; n++) for (long start : new long[]{0, 5_966_667L, -3}) {
+            java.util.Set<Integer> seen = new java.util.HashSet<>();
+            for (int i = 0; i < n; i++) seen.add(Photos.pick(start * n + i, n));
+            assertEquals(n, seen.size());
+            assertTrue(java.util.Collections.min(seen) == 0 && java.util.Collections.max(seen) == n - 1);
+        }
+        assertEquals(Photos.slot(299_999, 5), Photos.slot(0, 5));
+        assertEquals(Photos.slot(0, 5) + 1, Photos.slot(300_000, 5));
+    }
 }

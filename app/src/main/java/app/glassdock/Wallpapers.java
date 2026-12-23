@@ -65,6 +65,8 @@ final class Wallpapers {
 
     /** A picture from the owner's folder of wallpapers, by file name; and a place whose pictures follow the day. */
     static final String FILE = "file:", SET = "set:";
+    /** The owner's pictures in turn. */
+    static final String SLIDES = "slides";
 
     static File folder(Context c) {
         return new File(c.getExternalFilesDir(null), "wallpapers");
@@ -116,8 +118,10 @@ final class Wallpapers {
         return null;
     }
 
-    static boolean changes(String choice) {
-        return choice.equals(DYNAMIC) || choice.startsWith(SET);
+    /** Tells one state of a wallpaper from the next: it is painted anew when this changes. */
+    static String stamp(Context c, String choice, boolean dark) {
+        if (choice.equals(SLIDES)) return choice + Photos.source(c) + " " + Photos.slot(c);
+        return choice.equals(DYNAMIC) || choice.startsWith(SET) ? choice + step() : choice + dark;
     }
 
     /** A small rounded copy of a picture for the list; null when it cannot be read. */
@@ -156,6 +160,7 @@ final class Wallpapers {
                 ? pick(files(context), choice.substring(SET.length()), step() / 2.0) : null;
         if (file != null && dark && choice.startsWith(FILE)) file = night(files(context), file);
         if (file != null) own = picture(context, "wallpapers/" + file);
+        if (choice.equals(SLIDES)) own = Photos.at(context, Photos.list(context), Photos.slot(context));
         if (own == null) {
             paint(c, choice, dark);
             return;

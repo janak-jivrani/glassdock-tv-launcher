@@ -12,7 +12,7 @@ import android.view.View;
 import java.util.Calendar;
 import java.util.Locale;
 
-/** The screen saver: the dimmed wallpaper with a large clock that wanders slowly, so nothing burns in. */
+/** The screen saver. Its first style is the dimmed wallpaper with a large clock that wanders slowly. */
 public class SaverService extends DreamService {
     @Override
     public void onAttachedToWindow() {
@@ -20,7 +20,7 @@ public class SaverService extends DreamService {
         Text.load(this);
         setInteractive(false);
         setFullscreen(true);
-        setContentView(new Clock(this));
+        setContentView(Savers.create(this));
     }
 
     static final class Clock extends View {
@@ -54,7 +54,7 @@ public class SaverService extends DreamService {
                 c.drawBitmap(wallpaper, 0, 0, paint);
             }
             Calendar now = Calendar.getInstance();
-            String time = DateFormat.format(DateFormat.is24HourFormat(getContext()) ? "H:mm" : "h:mm", now).toString();
+            String time = Savers.time(getContext(), now);
             String date = DateFormat.format(DateFormat.getBestDateTimePattern(Locale.getDefault(), "EEEE d MMMM"), now)
                     .toString();
             // Two slow waves of unequal length: the path takes hours to repeat and moves about a dot a second.

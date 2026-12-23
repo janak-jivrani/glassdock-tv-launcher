@@ -41,7 +41,9 @@ public class GlyphsTest {
         assertTrue("entries: " + seen, seen > 35);
         for (String name : new String[]{"Off", "On", "Small", "Medium", "Large", "Bottom", "Left", "Right", "Top", "Centre",
                 "Top left", "Top right", "Bottom left", "Bottom right", "Move up",
-                "Move down", "Pause", "Previous", "Next track", "Now Playing", "Dark"}) assertTrue(name, Glyphs.has(name));
+                "Move down", "Pause", "Previous", "Next track", "Now Playing", "Dark", "GlassDock",
+                "Search", "Inputs", "All apps"}) assertTrue(name, Glyphs.has(name));
+        for (String name : Savers.NAMES) assertTrue(name, Glyphs.has(name));
         for (String id : Widgets.all()) assertTrue(id, Glyphs.has(Widgets.group(id)));
     }
 }

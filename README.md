@@ -33,7 +33,7 @@ Most TV home screens are built around adverts and suggestions. GlassDock shows y
 | --- | --- |
 | 🚫 **No ads** | No banners, no sponsored rows, no "recommended for you" |
 | 🔒 **Private by design** | Without internet permission, the app cannot send anything anywhere |
-| 🪶 **Light** | An APK under 1 MB and about 70 MB of memory on its home screen, measured on a TV with 1.9 GB |
+| 🪶 **Light** | An APK under 1 MB and about 40 MB of memory after a fresh start (up to 80 MB after heavy use), measured on a TV with 1.9 GB |
 | 🏠 **Stays your home screen** | A helper brings you back to GlassDock when the TV's own home screen opens |
 | ↩️ **Easy to undo** | It never removes or disables the TV's own home screen |
 
@@ -61,10 +61,23 @@ Hold **Home**, or hold OK on the Apps, Inputs or Settings icon:
 - **Wi-Fi and Bluetooth** show their state and open the TV's page. Android does not let apps switch them.
 - **Now Playing** with cover, pause and skip.
 - **Notifications** in a list of their own, with banners. Press Right to clear one.
+- **Badges.** Red numbers on app icons count their notifications.
+- **Focus** keeps notification banners away: for an hour, until tomorrow, or every day between two times.
 
 Now Playing and notifications are **off until you allow them** in Settings > Notifications. GlassDock does not store them.
 
 ![Control Center](docs/control.png)
+
+### 📋 Menu bar
+
+Press **Up** in All apps until the menu bar opens. Left and Right move through it:
+
+- **The GlassDock menu:** About this TV, Settings, Recent apps, Close apps, Screen saver and Sleep.
+- **The app in focus:** Open, Move, Remove from Dock, App info and more.
+- **View** for the looks, and **Go** for All apps, Search and Inputs.
+- **The signs on the right:** Notifications, Control Center, Wi-Fi, and date and time.
+
+![The menu bar](docs/menu.png)
 
 ### 🔍 Search, as on a Mac
 
@@ -79,7 +92,10 @@ Press **Down** on the Dock. A glass search bar opens, and results appear while y
 
 ### 🧩 80 widgets, and your own
 
-Put up to 14 on screen, in any mix:
+Put up to 14 on screen, in any mix. The **widget gallery** shows each one live before you add it:
+
+![Widget gallery](docs/gallery.png)
+
 
 | Group | Examples |
 | --- | --- |
@@ -100,19 +116,25 @@ Put up to 14 on screen, in any mix:
 ### 🎨 Looks
 
 - **Liquid glass.** Panels bend and soften the wallpaper behind them on Android 13 and newer. Older versions get frosted panels.
+- **Four icon styles**, as on the latest macOS: Default, Dark, Clear glass, or Tinted in your accent colour. They work on every app.
 - **Light, dark or automatic**, with eight accent colours.
+- **Soft motion.** Panels spring open, one panel turns into the next, and apps grow out of their icon.
 - **Ten wallpapers**, each with a light and a dark version, and a dynamic one that follows the sky from morning to night.
+- **Photo slideshow.** Your pictures as a wallpaper that changes every 5 or 15 minutes, every hour or every day.
+- **Night Shift.** Warmer colours in the evening, by hand or on a schedule. Android gives most TVs no such setting, so GlassDock lays a see-through colour over the picture. Black areas look slightly brown, and it needs the Home button helper.
 - **Your own wallpapers.** Pick any picture on the TV, or [bring a whole folder](#your-own-wallpapers).
 - **Interface sounds**, if you like them. They are off at first.
 - **macOS-style icons, alerts, menus and banners**, and a shimmer while icons load.
 
 ![Settings in dark mode](docs/settings.png)
 
+![Clear icons in dark mode](docs/clear.png)
+
 ![Widgets in a corner, the Dock at the side](docs/side.png)
 
 ### 🌙 Screen saver and sleep timer
 
-- **Screen saver.** A large clock wanders slowly over your dimmed wallpaper.
+- **Four screen savers:** a large clock over your dimmed wallpaper, a flip clock, moving colours, and your photos. All of them keep moving, so nothing burns in.
 - **Sleep timer.** Turns the TV off after 15, 30, 60 or 90 minutes. It warns you one minute before, and any button keeps the TV on.
 
 ![The screen saver](docs/saver.png)
@@ -131,7 +153,7 @@ Wi-Fi, picture, sound, Bluetooth, storage, accounts, accessibility, date and tim
 | Key | Does |
 | --- | --- |
 | Left, Right | Move along the Dock |
-| Up | Show all apps |
+| Up | Show all apps; from there on, search and the menu bar |
 | Down | Search |
 | OK | Open |
 | Hold OK, or Menu | App options; Control Center on the Apps, Inputs and Settings icons |
@@ -215,11 +237,11 @@ GlassDock has **no internet permission**, no analytics and no accounts.
 | Permission | Why |
 | --- | --- |
 | Accessibility helper | Answers the Home key, notices when the TV's own home screen opens, and runs the sleep timer. It cannot read the screen. |
-| Notification access | Optional, off at first. Shows notifications and what is playing. |
+| Notification access | Optional, off at first. Shows notifications, badges and what is playing. |
 | `WRITE_SECURE_SETTINGS` | Optional, granted over ADB. Switches the helper back on if Android drops it, and selects the screen saver. |
 | `REQUEST_DELETE_PACKAGES` | Opens Android's own uninstall question. |
 | `KILL_BACKGROUND_PROCESSES` | Closes apps on Android 13 and older. |
-| `READ_MEDIA_IMAGES` | Asked for only when you choose a picture as wallpaper. |
+| `READ_MEDIA_IMAGES` | Asked for only when you choose a picture as wallpaper, or a slideshow of the pictures on the TV. |
 | `ACCESS_NETWORK_STATE` | Shows the Wi-Fi symbol. |
 | `RECEIVE_BOOT_COMPLETED` | Checks the helper after power-on. |
 
@@ -297,15 +319,17 @@ Android draws its own uninstall and permission questions. An app cannot restyle 
 | `DockActivity.java` | The home screen, drawn in one view |
 | `Widgets.java` | The widget gallery |
 | `Wallpapers.java` | The painted wallpapers |
-| `SaverService.java`, `SaverActivity.java`, `Saver.java` | The screen saver |
+| `SaverService.java`, `SaverActivity.java`, `Saver.java`, `Savers.java` | The screen savers |
+| `Photos.java`, `Plan.java` | The slideshow's pictures; the times of Focus and Night Shift |
 | `Spotlight.java` | Search |
-| `Sheet.java`, `Glass.java` | The glass windows, base of the next five |
+| `Sheet.java`, `Glass.java` | The glass windows, base of the next ones |
 | `ControlCenter.java`, `NoticeCenter.java`, `Switcher.java`, `About.java`, `PinPad.java` | Control Center, notifications, recent apps, About, PIN |
+| `Gallery.java`, `IconStyle.java` | The widget gallery; dark, clear and tinted icons |
 | `Notices.java` | Notification access and what is playing |
 | `Folders.java`, `Lock.java`, `Look.java`, `Sounds.java` | Folders, app lock, accent colour, sounds |
 | `Glyphs.java` | The icons of menus and search |
 | `MacAlert.java` | Alerts with text and date fields |
-| `HomeService.java` | The Home button helper and the sleep timer |
+| `HomeService.java` | The Home button helper, the sleep timer and Night Shift |
 | `Text.java`, `res/values-*/phrases.xml` | Translations |
 | `Logic.java` | Rules without Android classes, covered by unit tests |
 

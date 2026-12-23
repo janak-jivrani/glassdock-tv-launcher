@@ -11,12 +11,16 @@ final class Look {
     /** The colour of text on the accent. */
     static int ink = 0xFFFFFFFF;
 
+    /** How app icons look, one of the numbers in IconStyle. */
+    static int icons;
+
     private Look() {
     }
 
     static void load(SharedPreferences prefs) {
         accent = COLOURS[Logic.clamp(prefs.getInt("accent", 0), 0, COLOURS.length - 1)];
         ink = inkOn(accent);
+        icons = Logic.clamp(prefs.getInt("icon_style", 0), 0, IconStyle.NAMES.length - 1);
     }
 
     /** Dark text on light colours such as yellow, white on all others. */

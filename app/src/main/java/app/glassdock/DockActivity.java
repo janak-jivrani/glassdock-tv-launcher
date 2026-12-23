@@ -126,6 +126,7 @@ public class DockActivity extends Activity {
         volatile Bitmap icon;
         long updated;
         long shownAt;
+        float x, y, size;   // where its icon was drawn last
 
         App(String pkg, String label, ComponentName component) {
             this.pkg = pkg;
@@ -287,6 +288,8 @@ public class DockActivity extends Activity {
                 }
                 view.postInvalidateOnAnimation();
             }
+            // Reading the icons opened every app's resources; give that memory back at once.
+            Runtime.getRuntime().gc();
         });
     }
 
@@ -297,8 +300,12 @@ public class DockActivity extends Activity {
     }
 
     private boolean open(Intent intent) {
+        return open(intent, null);
+    }
+
+    private boolean open(Intent intent, Bundle how) {
         try {
-            startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), how);
             return true;
         } catch (Exception e) {
             view.notice("Can't open this", "The TV did not let GlassDock open it.");
@@ -307,17 +314,29 @@ public class DockActivity extends Activity {
     }
 
     private void choosePicture() {
-        String need = Build.VERSION.SDK_INT >= 33 ? android.Manifest.permission.READ_MEDIA_IMAGES
-                : android.Manifest.permission.READ_EXTERNAL_STORAGE;
-        if (checkSelfPermission(need) == PackageManager.PERMISSION_GRANTED) view.showPictures();
-        else requestPermissions(new String[]{need}, 1);
+        withPictures(view::showPictures);
+    }
+
+    private Runnable granted;
+
+    /** Asks for the pictures on the TV if need be, then goes on; without permission it says so. */
+    private void withPictures(Runnable then) {
+        if (Photos.allowed(this)) {
+            then.run();
+            return;
+        }
+        granted = then;
+        requestPermissions(new String[]{Photos.permission()}, 1);
     }
 
     @Override
     public void onRequestPermissionsResult(int code, String[] names, int[] results) {
         if (results.length == 0) return;   // interrupted, for example by the Home button
-        if (results[0] == PackageManager.PERMISSION_GRANTED) view.showPictures();
-        else view.notice("No access to pictures", "Allow it in App info to choose one.");
+        Runnable then = granted;
+        granted = null;
+        if (results[0] == PackageManager.PERMISSION_GRANTED) {
+            if (then != null) then.run();
+        } else view.notice("No access to pictures", "Allow it in App info to choose one.");
     }
 
     /** Icons drawn once into bitmaps: a rounded tile with its shadow baked in. */
@@ -340,6 +359,18 @@ public class DockActivity extends Activity {
 
         /** A tile of the given content (CORE x CORE) on a plate, with shadow and a light upper edge. */
         private static Bitmap tile(Bitmap content, int plateTop, int plateBottom) {
+            return tile(content, plateTop, plateBottom, Look.icons);
+        }
+
+        private static Bitmap tile(Bitmap content, int plateTop, int plateBottom, int style) {
+            if (style != IconStyle.DEFAULT) {
+                int[] px = new int[CORE * CORE];
+                content.getPixels(px, 0, CORE, 0, 0, CORE, CORE);
+                px = IconStyle.symbol(px, CORE, Glyphs.mix(plateTop, plateBottom, 0.5f), style, Look.accent);
+                content.setPixels(px, 0, CORE, 0, 0, CORE, CORE);
+                plateTop = IconStyle.PLATES[style][0];
+                plateBottom = IconStyle.PLATES[style][1];
+            }
             Bitmap out = Bitmap.createBitmap(SIZE, SIZE, Bitmap.Config.ARGB_8888);
             Canvas c = new Canvas(out);
             Path shape = squircle(PAD, PAD, CORE);
@@ -347,6 +378,7 @@ public class DockActivity extends Activity {
             p.setColor(0x58000000);
             p.setMaskFilter(new BlurMaskFilter(8, BlurMaskFilter.Blur.NORMAL));
             c.save();
+            if (style == IconStyle.CLEAR) c.clipOutPath(shape);   // glass shows what is behind it, not its shadow
             c.translate(0, 6);
             c.drawPath(shape, p);
             c.restore();
@@ -367,7 +399,16 @@ public class DockActivity extends Activity {
             p.setStyle(Paint.Style.STROKE);
             p.setStrokeWidth(2);
             c.drawPath(shape, p);
-            return out;
+            if (content != null) content.recycle();
+            return gpu(out);
+        }
+
+        /** Moves a finished picture to the graphics memory, where it is drawn from; the first copy goes. */
+        private static Bitmap gpu(Bitmap b) {
+            Bitmap there = b.copy(Bitmap.Config.HARDWARE, false);
+            if (there == null) return b;
+            b.recycle();
+            return there;
         }
 
         static Bitmap app(PackageManager pm, App a) throws PackageManager.NameNotFoundException {
@@ -471,6 +512,10 @@ public class DockActivity extends Activity {
 
         /** Settings: a fine cogwheel with three spokes in front of a smaller one. */
         static Bitmap settings() {
+            return settings(Look.icons);
+        }
+
+        static Bitmap settings(int style) {
             Bitmap core = Bitmap.createBitmap(CORE, CORE, Bitmap.Config.ARGB_8888);
             Canvas c = new Canvas(core);
             Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -500,7 +545,7 @@ public class DockActivity extends Activity {
             hub.addCircle(m, m, 5, Path.Direction.CW);
             front.op(hub, Path.Op.DIFFERENCE);
             c.drawPath(front, p);
-            return tile(core, 0xFF9B9BA0, 0xFF76767B);
+            return tile(core, 0xFF9B9BA0, 0xFF76767B, style);
         }
 
         private static Path wheel(float m, float inner, float outer, int teeth, float hole) {
@@ -529,6 +574,13 @@ public class DockActivity extends Activity {
         /** Gives the entry added last an icon of its own instead of the one belonging to its name. */
         void icon(Object icon) {
             icons.set(icons.size() - 1, icon);
+        }
+
+        final Set<Integer> lines = new HashSet<>();
+
+        /** A line before the next entry; only menus of the menu bar show it. */
+        void line() {
+            lines.add(labels.size());
         }
 
         boolean hasIcons() {
@@ -609,7 +661,7 @@ public class DockActivity extends Activity {
         private final Typeface regular = getResources().getFont(R.font.inter_regular);
         private final Typeface medium = getResources().getFont(R.font.inter_medium);
         private final Typeface bold = getResources().getFont(R.font.inter_semibold);
-        private final Bitmap padIcon = Icons.launchpad(), inputIcon = Icons.inputs(), gearIcon = Icons.settings();
+        private Bitmap padIcon = Icons.launchpad(), inputIcon = Icons.inputs(), gearIcon = Icons.settings();
 
         /**
          * The glass: samples the softened wallpaper through a lens. Near the rim the picture bends inwards as in a
@@ -666,7 +718,12 @@ public class DockActivity extends Activity {
         private List<Object> tiles = new ArrayList<>();   // what the app grid shows: folders first, then apps
         private Folders.Folder folder;                    // the open one, or null
         private int dockFocus = 1, gridFocus;
-        private float dockPos = 1, gridScroll, pad, popupIn;
+        private float dockPos = 1, gridScroll, pad, popupIn, popupW, popupH, fromX, fromY;
+        // The menu bar: its menus and signs, the open one (-1: none), and the chosen row.
+        private List<Popup> bar = new ArrayList<>();
+        private final float[] barX = new float[8], barW = new float[8];
+        private int barAt = -1, barRow;
+        private float barIn;
         private boolean padOpen, held, covered;
         private Popup popup, fading;
         private int bounce = -1;
@@ -713,6 +770,7 @@ public class DockActivity extends Activity {
             Spotlight.closeOpen();
             Sheet.closeOpen();
             popup = null;
+            barAt = -1;
             invalidate();
         }
 
@@ -775,7 +833,7 @@ public class DockActivity extends Activity {
         }
 
         private void tuckAway() {
-            if (popup != null || padOpen || !hasWindowFocus()) {
+            if (popup != null || padOpen || barAt >= 0 || !hasWindowFocus()) {
                 wake();
                 return;
             }
@@ -855,7 +913,7 @@ public class DockActivity extends Activity {
         void loadWallpaper() {
             boolean night = dark;
             String choice = Wallpapers.choice(getContext());
-            String kind = Wallpapers.changes(choice) ? choice + Wallpapers.step() : choice + night;
+            String kind = Wallpapers.stamp(getContext(), choice, night);
             if (kind.equals(wallpaperKind) || worker.isShutdown()) return;
             wallpaperKind = kind;
             worker.execute(() -> {
@@ -868,8 +926,10 @@ public class DockActivity extends Activity {
                 Canvas c = new Canvas(b);
                 Wallpapers.draw(getContext(), c, choice, night);
                 Bitmap half = Bitmap.createScaledBitmap(b, 960, 540, true);
-                Bitmap clear = frost(Bitmap.createScaledBitmap(half, 480, 270, true), 3);
-                Bitmap soft = frost(Bitmap.createScaledBitmap(half, 240, 135, true), 7);
+                Bitmap a = Bitmap.createScaledBitmap(half, 480, 270, true), z = Bitmap.createScaledBitmap(half, 240, 135, true);
+                Bitmap clear = frost(a, 3), soft = frost(z, 7);
+                a.recycle();
+                z.recycle();
                 BitmapShader sharp = new BitmapShader(clear, Shader.TileMode.MIRROR, Shader.TileMode.MIRROR);
                 Matrix vm = new Matrix();
                 vm.setScale(W / 480f, H / 270f);
@@ -910,6 +970,7 @@ public class DockActivity extends Activity {
         private void showWallpapers(int focus) {
             Popup p = panel("Wallpaper", focus, () -> showSettings("Wallpaper"));
             p.add("Pictures on this TV", DockActivity.this::choosePicture, '\u203a');
+            p.add("Slideshow", () -> showSlides(0), Wallpapers.choice(getContext()).equals(Wallpapers.SLIDES) ? '\u2713' : '\u203a');
             List<String> ids = new ArrayList<>(), names = new ArrayList<>();
             if (new File(getExternalFilesDir(null), "wallpaper-light.jpg").exists()) {
                 ids.add("own");
@@ -938,7 +999,7 @@ public class DockActivity extends Activity {
             String current = Wallpapers.choice(getContext());
             for (int i = 0; i < ids.size(); i++) {
                 String id = ids.get(i);
-                int at = i + 1;
+                int at = i + 2;
                 p.add(names.get(i), () -> {
                     setWallpaper(id);
                     showWallpapers(at);
@@ -952,13 +1013,56 @@ public class DockActivity extends Activity {
                     String id = ids.get(i), file = id.startsWith(Wallpapers.FILE) ? id.substring(5)
                             : id.startsWith(Wallpapers.SET) ? Wallpapers.pick(files, id.substring(4), 12) : null;
                     Bitmap b = file == null ? null : Wallpapers.small(getContext(), file);
-                    int row = i + 1;
+                    int row = i + 2;
                     if (b != null) post(() -> {
                         p.icons.set(row, b);
                         invalidate();
                     });
                 }
             });
+        }
+
+        private void showSlides(int focus) {
+            Popup p = panel("Slideshow", focus, () -> showWallpapers(1));
+            boolean on = Wallpapers.choice(getContext()).equals(Wallpapers.SLIDES);
+            p.add(on ? "On" : "Start now", () -> slides(() -> {
+                setWallpaper(Wallpapers.SLIDES);
+                showSlides(0);
+            }), on ? '\u2713' : ' ');
+            p.add("Change picture", () -> choose("Change picture", "slides_every", 1, Photos.EVERY, this::loadWallpaper,
+                    () -> showSlides(1), "Change picture"), '\u203a');
+            p.add("Pictures from", () -> showSource(() -> showSlides(2)), '\u203a');
+            show(p);
+        }
+
+        /** Where the slideshow and the screen saver take their pictures from. */
+        private void showSource(Runnable back) {
+            int now = Photos.source(getContext());
+            Popup p = panel("Pictures from", now, back);
+            p.add("Pictures on this TV", () -> withPictures(() -> setSource(Photos.TV, back)), now == Photos.TV ? '\u2713' : ' ');
+            p.add("Wallpapers folder", () -> setSource(Photos.FOLDER, back), now == Photos.FOLDER ? '\u2713' : ' ');
+            show(p);
+        }
+
+        private void setSource(int from, Runnable back) {
+            prefs.edit().putInt("slides_from", from).apply();
+            loadWallpaper();
+            showSource(back);
+        }
+
+        /** Goes on only when there are pictures to show, else says what to do. */
+        private void slides(Runnable then) {
+            Runnable look = () -> {
+                if (!worker.isShutdown()) worker.execute(() -> {
+                    boolean none = Photos.list(getContext()).isEmpty();
+                    post(() -> {
+                        if (none) notice("No pictures found", "Send one to the TV or plug in a USB drive.");
+                        else then.run();
+                    });
+                });
+            };
+            if (Photos.source(getContext()) == Photos.TV) withPictures(look);
+            else look.run();
         }
 
         /** The newest pictures on the TV and its USB drives. The chosen one is copied, so the original may go. */
@@ -991,17 +1095,7 @@ public class DockActivity extends Activity {
                 boolean done = false;
                 File to = new File(getExternalFilesDir(null), "wallpaper-picked.jpg"), part = new File(to + ".part");
                 try {
-                    BitmapFactory.Options o = new BitmapFactory.Options();
-                    o.inJustDecodeBounds = true;
-                    try (InputStream in = getContentResolver().openInputStream(uri)) {
-                        BitmapFactory.decodeStream(in, null, o);
-                    }
-                    o.inSampleSize = Logic.sample(o.outWidth, o.outHeight, W, H);
-                    o.inJustDecodeBounds = false;
-                    Bitmap b;
-                    try (InputStream in = getContentResolver().openInputStream(uri)) {
-                        b = BitmapFactory.decodeStream(in, null, o);
-                    }
+                    Bitmap b = Photos.read(getContext(), uri, W, H);
                     if (b != null) {
                         try (OutputStream out = new FileOutputStream(part)) {
                             done = b.compress(Bitmap.CompressFormat.JPEG, 92, out);
@@ -1062,12 +1156,13 @@ public class DockActivity extends Activity {
             dockPos = ease(dockPos, dockFocus, k);
             pad = ease(pad, padOpen ? 1 : 0, k);
             popupIn = ease(popupIn, popup != null ? 1 : 0, k);
+            barIn = ease(barIn, barAt >= 0 ? 1 : 0, k);
             hide = ease(hide, tucked ? 1 : 0, k);
             int maxRow = Math.max(0, (tiles.size() + COLS - 1) / COLS - ROWS);
             float wantScroll = Math.max(0, Math.min(maxRow, gridFocus / COLS - 1));
             gridScroll = ease(gridScroll, wantScroll, k);
             boolean moving = dockPos != dockFocus || pad != (padOpen ? 1 : 0) || gridScroll != wantScroll
-                    || popupIn != (popup != null ? 1 : 0) || hide != (tucked ? 1 : 0);
+                    || popupIn != (popup != null ? 1 : 0) || barIn != (barAt >= 0 ? 1 : 0) || hide != (tucked ? 1 : 0);
 
             c.save();
             c.scale(getWidth() / (float) W, getHeight() / (float) H);
@@ -1084,7 +1179,7 @@ public class DockActivity extends Activity {
                 moving |= drawDock(c, t);
             }
             // While something covers the widgets the hand is drawn here, beneath it, instead of by its own view.
-            boolean over = pad > 0 || popupIn > 0;
+            boolean over = pad > 0 || popupIn > 0 || barIn > 0;
             int at = widgets.indexOf("clock");
             if (over && pad < 1 && at >= 0) {
                 float[] box = spot(at);
@@ -1096,8 +1191,9 @@ public class DockActivity extends Activity {
             }
             if (pad > 0) moving |= drawPad(c, t);
             Popup shown = popup != null ? popup : fading;
-            if (popupIn > 0 && shown != null) drawPopup(c, shown);
+            if (popupIn > 0 && shown != null) moving |= drawPopup(c, shown, k);
             else fading = null;
+            if (barIn > 0) drawMenu(c);
             if (notice != null) moving |= drawNotice(c);
             c.restore();
             if (moving || !loaded) postInvalidateOnAnimation();
@@ -1150,10 +1246,35 @@ public class DockActivity extends Activity {
         }
 
         private void drawMenuBar(Canvas c, float a) {
-            label(c, nameAt(dockFocus), 48, 40, 27, bold, fade(barInk, a), Paint.Align.LEFT);
+            float left = 30;
+            barX[0] = left;
+            barW[0] = 66;
+            pill(c, 0, a);
+            Glyphs.symbol(c, "GlassDock", left + 16, 14, 34, fade(barInk, a));
+            left += barW[0];
+            for (int i = 1; i < MENUS; i++) {
+                Typeface face = i == 1 ? bold : medium;
+                String s = fit(i == 1 ? nameAt(dockFocus) : i == 2 ? "View" : "Go", 26, face, 420);
+                barX[i] = left;
+                barW[i] = text.measureText(s) + 36;
+                pill(c, i, a);
+                label(c, s, left + 18, 41, 26, face, fade(barInk, a), Paint.Align.LEFT);
+                left += barW[i];
+            }
             float x = W - 48;
+            text.setTypeface(medium);
+            text.setTextSize(26);
+            barW[7] = text.measureText(date + "   " + time) + 36;
+            barX[7] = x - barW[7] + 18;
+            pill(c, 7, a);
             label(c, date + "   " + time, x, 40, 26, medium, fade(barInk, a), Paint.Align.RIGHT);
             x -= text.measureText(date + "   " + time) + 46;
+            barX[6] = x - 33;
+            barW[6] = 66;
+            pill(c, 6, a);
+            barX[5] = x - 92;
+            barW[5] = 60;
+            pill(c, 5, a);
             paint.setStyle(Paint.Style.STROKE);
             paint.setStrokeCap(Paint.Cap.ROUND);
             paint.setStrokeWidth(4);
@@ -1168,10 +1289,19 @@ public class DockActivity extends Activity {
             c.drawCircle(x, 40, 4, paint);
             Glyphs.symbol(c, "Control Center", x - 78, 16, 32, fade(barInk, a));
             int news = Notices.count();
-            if (news > 0) {
-                String many = news > 99 ? "99+" : String.valueOf(news);
-                label(c, many, x - 96, 40, 24, medium, fade(barInk, a), Paint.Align.RIGHT);
-                Glyphs.symbol(c, "Notifications", x - 130 - text.measureText(many), 16, 30, fade(barInk, a));
+            String many = news == 0 ? "" : news > 99 ? "99+" : String.valueOf(news);
+            text.setTypeface(medium);
+            text.setTextSize(24);
+            float wide = text.measureText(many) + (news == 0 ? -4 : 4);
+            barW[4] = wide + 58;
+            barX[4] = x - 94 - barW[4];
+            if (news > 0 || barAt >= 0) {   // without news the bell shows only while the remote is up here
+                pill(c, 4, a);
+                Glyphs.symbol(c, "Notifications", barX[4] + 14, 16, 30, fade(barInk, a));
+                if (news > 0) label(c, many, x - 108, 40, 24, medium, fade(barInk, a), Paint.Align.RIGHT);
+            }
+            if (Plan.FOCUS.on(getContext())) {
+                Glyphs.symbol(c, "Focus", (news > 0 || barAt >= 0 ? barX[4] : x - 94) - 36, 17, 28, fade(barInk, a));
             }
         }
 
@@ -1201,29 +1331,38 @@ public class DockActivity extends Activity {
         private void drawWidgets(Canvas c, float a) {
             for (int i = 0; i < widgets.size(); i++) {
                 float[] at = spot(i);
-                rect.set(at[0], at[1], at[0] + at[2], at[1] + at[2]);
-                if (widgets.get(i).equals("clock")) {
-                    c.save();
-                    c.translate(at[0], at[1]);
-                    c.scale(at[2] / 100, at[2] / 100);
-                    paint.setShader(new LinearGradient(0, 0, 0, 100, dark ? 0xFF48484C : 0xFFFFFFFF,
-                            dark ? 0xFF1E1E20 : 0xFFEDEDED, Shader.TileMode.CLAMP));
-                    paint.setAlpha(Math.round(255 * a));
-                    c.drawPath(unit, paint);
-                    paint.setShader(null);
-                    paint.setStyle(Paint.Style.STROKE);
-                    paint.setStrokeWidth(0.5f);
-                    paint.setColor(fade(dark ? 0x59FFFFFF : 0xFFFFFFFF, a));
-                    c.drawPath(unit, paint);
-                    paint.setStyle(Paint.Style.FILL);
-                    c.restore();
-                } else glass(c, rect, 76 * at[2] / 400, a, widgetTint);
-                c.save();
-                c.translate(at[0], at[1]);
-                c.scale(at[2] / 400, at[2] / 400);
-                drawWidget(c, widgets.get(i), a);
-                c.restore();
+                drawOne(c, widgets.get(i), at[0], at[1], at[2], a, false);
             }
+        }
+
+        /** One widget with its pane; flat panes are for the gallery, which is a pane of glass itself. */
+        private void drawOne(Canvas c, String id, float x, float y, float size, float a, boolean flat) {
+            rect.set(x, y, x + size, y + size);
+            if (id.equals("clock")) {
+                c.save();
+                c.translate(x, y);
+                c.scale(size / 100, size / 100);
+                paint.setShader(new LinearGradient(0, 0, 0, 100, dark ? 0xFF48484C : 0xFFFFFFFF,
+                        dark ? 0xFF1E1E20 : 0xFFEDEDED, Shader.TileMode.CLAMP));
+                paint.setAlpha(Math.round(255 * a));
+                c.drawPath(unit, paint);
+                paint.setShader(null);
+                paint.setStyle(Paint.Style.STROKE);
+                paint.setStrokeWidth(0.5f);
+                paint.setColor(fade(dark ? 0x59FFFFFF : 0xFFFFFFFF, a));
+                c.drawPath(unit, paint);
+                paint.setStyle(Paint.Style.FILL);
+                c.restore();
+            } else if (flat) {
+                paint.setStyle(Paint.Style.FILL);
+                paint.setColor(dark ? 0x2EFFFFFF : 0x99FFFFFF);
+                c.drawRoundRect(rect, 76 * size / 400, 76 * size / 400, paint);
+            } else glass(c, rect, 76 * size / 400, a, widgetTint);
+            c.save();
+            c.translate(x, y);
+            c.scale(size / 400, size / 400);
+            drawWidget(c, id, a);
+            c.restore();
         }
 
         private void drawWidget(Canvas c, String id, float a) {
@@ -1356,6 +1495,9 @@ public class DockActivity extends Activity {
         }
 
         private void centre(Canvas c, String big, String small, float size, float a) {
+            text.setTypeface(medium);
+            text.setTextSize(size);
+            size = Math.max(40, Math.min(size, size * 350 / Math.max(1, text.measureText(Text.t(big)))));   // long words shrink
             label(c, fit(big, size, medium, 360), 200, 214 + size * 0.18f, size, medium, fade(fg, a),
                     Paint.Align.CENTER);
             label(c, fit(small, 30, regular, 350), 200, 320, 30, regular, fade(fgDim, a), Paint.Align.CENTER);
@@ -1550,6 +1692,26 @@ public class DockActivity extends Activity {
             return b == null || in < 1;
         }
 
+        /** The red number on the corner of an app's icon. */
+        private void drawBadge(Canvas c, int n, float left, float top, float size, float a) {
+            if (n == 0 || !badges) return;
+            String s = n > 99 ? "99+" : String.valueOf(n);
+            float r = Math.max(15, size * 0.16f), x = left + size - r * 0.62f, y = top + r * 0.62f;
+            text.setTypeface(medium);
+            text.setTextSize(r * 1.3f);
+            float wide = Math.max(0, text.measureText(s) - r * 1.1f) / 2;
+            paint.setStyle(Paint.Style.FILL);
+            paint.setColor(fade(0xFFFF383C, a));
+            c.drawRoundRect(x - r - wide * 2, y - r, x + r, y + r, r, r, paint);
+            label(c, s, x - wide, y + r * 0.46f, r * 1.3f, medium, fade(0xFFFFFFFF, a), Paint.Align.CENTER);
+        }
+
+        private void place(App app, float x, float y, float size) {
+            app.x = x;
+            app.y = y;
+            app.size = size;
+        }
+
         private float scaleAt(int i) {
             float d = i - dockPos;
             return 1 + mag * (float) Math.exp(-d * d / 1.7f);
@@ -1591,6 +1753,10 @@ public class DockActivity extends Activity {
                 App app = loaded && i > 0 && i <= dock.size() ? dock.get(i - 1) : null;
                 Bitmap fixed = !loaded ? null : i == 0 ? padIcon : i == dock.size() + 1 ? inputIcon : gearIcon;
                 moving |= drawIcon(c, app, fixed, x, y, size, a, t);
+                if (app != null) {
+                    place(app, x, y, size);
+                    drawBadge(c, Notices.count(app.pkg), x, y, size, a);
+                }
                 if (app != null && opened.contains(app.pkg)) {
                     paint.setColor(fade(fg, a));
                     float dot = EDGE + 8 * s;
@@ -1687,8 +1853,16 @@ public class DockActivity extends Activity {
                 float size = on ? 136 : 122;
                 Object tile = tiles.get(i);
                 float ix = x + (CELL_W - size) / 2, iy = y + 73 - size / 2;
-                if (tile instanceof App) moving |= drawIcon(c, (App) tile, null, ix, iy, size, pad * seen, t);
-                else moving |= drawFolder(c, (Folders.Folder) tile, ix, iy, size, pad * seen, t);
+                if (tile instanceof App) {
+                    moving |= drawIcon(c, (App) tile, null, ix, iy, size, pad * seen, t);
+                    place((App) tile, ix, iy, size);
+                    drawBadge(c, Notices.count(((App) tile).pkg), ix, iy, size, pad * seen);
+                } else {
+                    moving |= drawFolder(c, (Folders.Folder) tile, ix, iy, size, pad * seen, t);
+                    int sum = 0;
+                    for (App in : inside((Folders.Folder) tile)) sum += Notices.count(in.pkg);
+                    drawBadge(c, sum, ix, iy, size, pad * seen);
+                }
                 label(c, fit(nameOf(tile), 25, on ? medium : regular, CELL_W - 44), x + CELL_W / 2, y + 180, 25,
                         on ? medium : regular, fade(fg, pad * seen), Paint.Align.CENTER);
             }
@@ -1739,17 +1913,34 @@ public class DockActivity extends Activity {
             } else if (icon != null) Glyphs.draw(c, (String) icon, left, top, size, ink);
         }
 
-        private void drawPopup(Canvas c, Popup p) {
+        /** Fast at first, a little too far, then back: how panels open. */
+        private float spring(float x) {
+            float d = x - 1;
+            return 1 + 2.1f * d * d * d + 1.1f * d * d;
+        }
+
+        /** Tells whether the panel is still changing its size. */
+        private boolean drawPopup(Canvas c, Popup p, float k) {
             paint.setColor(fade(0x73000000, popupIn));
             c.drawRect(0, 0, W, H, paint);
             int rows = Math.min(9, p.labels.size()), first = Logic.clamp(p.focus - rows / 2, 0, p.labels.size() - rows);
             float row = 72, w = p.hasIcons() ? 690 : 620, h = 104 + rows * row + 20;
+            boolean opening = popup != null;
+            if (popupH == 0) {
+                popupW = w;
+                popupH = h;
+            }
+            popupW = Math.abs(w - popupW) < 1 ? w : ease(popupW, w, k);   // one panel turns into the next
+            popupH = Math.abs(h - popupH) < 1 ? h : ease(popupH, h, k);
             c.save();
-            float z = 0.94f + 0.06f * popupIn;
+            float s = opening ? spring(popupIn) : 1, z = opening ? 0.8f + 0.2f * s : 0.95f + 0.05f * popupIn;
+            c.translate((fromX - W / 2f) * (1 - s) * 0.3f, (fromY - H / 2f) * (1 - s) * 0.3f);
             c.scale(z, z, W / 2f, H / 2f);
             float x = (W - w) / 2, y = (H - h) / 2;
-            rect.set(x, y, x + w, y + h);
+            rect.set((W - popupW) / 2, (H - popupH) / 2, (W + popupW) / 2, (H + popupH) / 2);
             glass(c, rect, 36, popupIn, popupTint);
+            rect.set((W - popupW) / 2, (H - popupH) / 2, (W + popupW) / 2, (H + popupH) / 2);
+            c.clipRect(rect);
             label(c, fit(p.title, 32, medium, w - 80), W / 2f, y + 64, 32, bold, fade(fg, popupIn),
                     Paint.Align.CENTER);
             for (int i = first; i < first + rows; i++) {
@@ -1772,6 +1963,118 @@ public class DockActivity extends Activity {
                 if (mark == '\u203a') label(c, "\u203a", x + w - 40, ry + 43, 34, regular, ink, Paint.Align.RIGHT);
             }
             c.restore();
+            return popupW != w || popupH != h;
+        }
+
+        // ---- menu bar ----------------------------------------------------------------------------------------
+
+        private static final int MENUS = 4;
+        private static final String[] SIGNS = {"Notifications", "Control Center", "Wi-Fi", "Date and time"};
+
+        /** The menus on the left; after them the signs on the right, which open a window or a page instead. */
+        private void openBar() {
+            closePad();
+            Popup own = new Popup("GlassDock"), view = new Popup("View"), go = new Popup("Go"), app;
+            own.add("About this TV", () -> openTile("About this TV"));
+            own.line();
+            own.add("Settings", this::showSettings);
+            own.add("TV settings", () -> open(new Intent(Settings.ACTION_SETTINGS)));
+            own.line();
+            own.add("Recent apps", () -> openTile("Recent apps"));
+            own.add("Close apps", this::showOpen);
+            own.line();
+            own.add("Screen saver", () -> openTile("Screen saver"));
+            own.add("Sleep", () -> {
+                if (!HomeService.sleepNow()) openTile("No helper");
+            });
+            if (dockFocus > 0 && dockFocus <= dock.size()) app = options(dock.get(dockFocus - 1), true);
+            else {
+                app = new Popup(nameAt(dockFocus));
+                app.add("Open", this::click);
+            }
+            view.add("Appearance", () -> showLooks(-1));
+            view.add("Icon style", this::showIconStyles);
+            view.add("Accent colour", this::showAccents);
+            view.line();
+            view.add("Wallpaper", () -> showWallpapers(0));
+            view.add("Widget gallery", this::showGallery);
+            view.add("Clock style", () -> showClock(() -> showWidgets(5)));
+            view.add("Dock", () -> showDock("Size"));
+            go.add("All apps", () -> padOpen = true);
+            go.add("Search", this::askSearch);
+            go.add("Inputs", this::showInputs);
+            go.line();
+            for (App a : all) if (a.pkg.equals("com.android.vending")) go.add("Play Store", () -> launch(a));
+            bar = new ArrayList<>(java.util.Arrays.asList(own, app, view, go));
+            for (String sign : SIGNS) bar.add(new Popup(sign));
+            barAt = barRow = 0;
+            invalidate();
+        }
+
+        private void closeBar() {
+            barAt = -1;
+            invalidate();
+        }
+
+        private void moveBar(int dx, int dy) {
+            if (dx != 0) {
+                barAt = Logic.clamp(barAt + dx, 0, bar.size() - 1);
+                barRow = 0;
+            } else if (barAt >= MENUS ? dy > 0 : barRow + dy < 0) closeBar();
+            else if (barAt < MENUS) barRow = Math.min(bar.get(barAt).labels.size() - 1, barRow + dy);
+        }
+
+        private void clickBar() {
+            Popup menu = bar.get(barAt);
+            int row = barRow;
+            boolean sign = barAt >= MENUS;
+            closeBar();
+            if (!sign) menu.actions.get(row).run();
+            else if (menu.title.equals("Date and time")) open(new Intent(Settings.ACTION_DATE_SETTINGS));
+            else openTile(menu.title);
+        }
+
+        /** The open menu, hanging from its name. */
+        private void drawMenu(Canvas c) {
+            if (barAt < 0 || barAt >= MENUS) return;
+            Popup p = bar.get(barAt);
+            float row = 58, w = 300, h = 24;
+            text.setTypeface(regular);
+            text.setTextSize(27);
+            for (String s : p.labels) w = Math.max(w, text.measureText(Text.t(s)) + 128);
+            h += p.labels.size() * row + p.lines.size() * 18;
+            float x = barX[barAt], y = 66;
+            c.save();
+            float z = 0.92f + 0.08f * barIn;
+            c.scale(z, z, x, y);
+            rect.set(x, y, x + w, y + h);
+            glass(c, rect, 26, barIn, dark ? 0xCC1C1D24 : 0xD9F7F7FA);
+            float ry = y + 12;
+            for (int i = 0; i < p.labels.size(); i++) {
+                if (p.lines.contains(i)) {
+                    paint.setColor(fade(track, barIn));
+                    c.drawRect(x + 24, ry + 8, x + w - 24, ry + 10, paint);
+                    ry += 18;
+                }
+                boolean on = i == barRow;
+                if (on) {
+                    paint.setColor(fade(Look.accent, barIn));
+                    c.drawRoundRect(x + 12, ry, x + w - 12, ry + row, 16, 16, paint);
+                }
+                int ink = fade(on ? Look.ink : p.marks.charAt(i) == '!' ? 0xFFFF453A : fg, barIn);
+                if (p.icons.get(i) instanceof String) Glyphs.symbol(c, (String) p.icons.get(i), x + 30, ry + 13, 32, ink);
+                label(c, p.labels.get(i), x + 80, ry + 38, 27, regular, ink, Paint.Align.LEFT);
+                ry += row;
+            }
+            c.restore();
+        }
+
+        /** Marks the name or sign the remote is on. */
+        private void pill(Canvas c, int i, float a) {
+            if (i != barAt) return;
+            paint.setStyle(Paint.Style.FILL);
+            paint.setColor(fade((barInk & 0xFFFFFF) | 0x3D000000, a * barIn));
+            c.drawRoundRect(barX[i], 8, barX[i] + barW[i], 56, 16, 16, paint);
         }
 
         // ---- remote ------------------------------------------------------------------------------------------
@@ -1806,7 +2109,8 @@ public class DockActivity extends Activity {
                 }
                 // Back closes what is open and otherwise does nothing: this is the home screen.
                 if (code == KeyEvent.KEYCODE_BACK || code == KeyEvent.KEYCODE_ESCAPE) {
-                    if (popup != null && popup.back != null) popup.back.run();
+                    if (barAt >= 0) closeBar();
+                    else if (popup != null && popup.back != null) popup.back.run();
                     else if (popup != null) dismiss();
                     else if (padOpen && folder != null) openFolder(null);
                     else closePad();
@@ -1816,6 +2120,12 @@ public class DockActivity extends Activity {
                 return super.onKeyDown(code, e);
             }
             if (!loaded) return true;
+            if (barAt >= 0) {
+                moveBar(dx, dy);
+                if (speak()) Sounds.tick();
+                invalidate();
+                return true;
+            }
             if (popup == null && !padOpen && side != BOTTOM) {   // turn the keys with the Dock: towards the centre is up
                 int along = dy;
                 dy = side == LEFT ? -dx : dx;
@@ -1827,7 +2137,7 @@ public class DockActivity extends Activity {
                 int next = Logic.grid(gridFocus, dx, dy, COLS, tiles.size());
                 if (onSearch) {
                     if (dy > 0 && !tiles.isEmpty()) onSearch = false;
-                    else if (dy < 0 && e.getRepeatCount() == 0) closePad();
+                    else if (dy < 0 && e.getRepeatCount() == 0) openBar();
                 } else if (next < 0 && folder != null) openFolder(null);
                 else if (next < 0) onSearch = true;
                 else gridFocus = next;
@@ -1856,12 +2166,21 @@ public class DockActivity extends Activity {
         }
 
         private void dismiss() {
+            if (popup == null) return;
             fading = popup;
             popup = null;
             invalidate();
         }
 
         private void show(Popup p) {
+            if (popup == null) {   // it grows from the Dock's icon, or from the middle
+                App at = !padOpen && dockFocus > 0 && dockFocus <= dock.size() ? dock.get(dockFocus - 1) : null;
+                boolean dockSide = !padOpen && side == BOTTOM;
+                fromX = at != null && at.size > 0 ? at.x + at.size / 2 : dockSide && dockFocus > dock.size() ? W * 0.78f : W / 2f;
+                fromY = padOpen ? H / 2f : side == BOTTOM ? H : H / 2f;
+                popupH = 0;
+            }
+            barAt = -1;
             popup = p;
             invalidate();
         }
@@ -1924,6 +2243,11 @@ public class DockActivity extends Activity {
         /** What a screen reader should say about the place the remote has moved to. */
         private String describe() {
             if (!loaded) return "GlassDock";
+            if (barAt >= 0) {
+                Popup menu = bar.get(barAt);
+                return Text.t(menu.title) + (barAt >= MENUS ? "" : ". " + Text.t(menu.labels.get(barRow)) + ", "
+                        + Text.t(barRow + 1 + " of " + menu.labels.size()));
+            }
             if (popup != null) {
                 char mark = popup.marks.charAt(popup.focus);
                 return Text.t(popup.title) + ". " + Text.t(popup.labels.get(popup.focus))
@@ -1968,6 +2292,10 @@ public class DockActivity extends Activity {
         }
 
         private void click() {
+            if (barAt >= 0) {
+                clickBar();
+                return;
+            }
             if (popup != null) {
                 Runnable r = popup.actions.get(popup.focus);
                 if (!popup.stays) dismiss();
@@ -1990,9 +2318,17 @@ public class DockActivity extends Activity {
             invalidate();
         }
 
+        /** The app's window grows out of its icon. */
+        private Bundle grow(App app) {
+            float k = getWidth() / (float) W, size = app.size > 0 ? app.size : 160;
+            float x = app.size > 0 ? app.x : (W - size) / 2, y = app.size > 0 ? app.y : (H - size) / 2;
+            return android.app.ActivityOptions.makeScaleUpAnimation(this, Math.round(x * k), Math.round(y * k),
+                    Math.round(size * k), Math.round(size * k)).toBundle();
+        }
+
         private void launch(App app) {
             unlocked(app.pkg, app.label, () -> {
-                if (!open(new Intent(Intent.ACTION_MAIN).setComponent(app.component))) return;
+                if (!open(new Intent(Intent.ACTION_MAIN).setComponent(app.component), grow(app))) return;
                 opened.remove(app.pkg);   // so that it moves to the end
                 opened.add(app.pkg);
             });
@@ -2108,7 +2444,7 @@ public class DockActivity extends Activity {
         }
 
         private void showOptions() {
-            if (popup != null || !loaded) return;
+            if (popup != null || barAt >= 0 || !loaded) return;
             boolean inDock = !padOpen;
             if (inDock && (dockFocus == 0 || dockFocus > dock.size())) {
                 openTile("Control Center");
@@ -2119,7 +2455,10 @@ public class DockActivity extends Activity {
                 showFolderOptions((Folders.Folder) tiles.get(gridFocus));
                 return;
             }
-            App app = inDock ? dock.get(dockFocus - 1) : (App) tiles.get(gridFocus);
+            show(options(inDock ? dock.get(dockFocus - 1) : (App) tiles.get(gridFocus), inDock));
+        }
+
+        private Popup options(App app, boolean inDock) {
             int at = indexInDock(app);
             Popup p = new Popup(app.label);
             p.add("Open", () -> launch(app));
@@ -2143,7 +2482,7 @@ public class DockActivity extends Activity {
             // Android itself asks before anything is removed. Apps that are part of the TV can only be disabled in App info.
             if (removable(app.pkg)) p.add("Uninstall", () -> open(new Intent(Intent.ACTION_DELETE,
                     Uri.fromParts("package", app.pkg, null))), '!');
-            show(p);
+            return p;
         }
 
         private void showOptionsAgain() {
@@ -2189,7 +2528,9 @@ public class DockActivity extends Activity {
             p.add("System", this::showSystem, '\u203a');
             p.add("Control Center", () -> openTile("Control Center"));
             p.add("Notifications", this::showNotices, '\u203a');
+            p.add("Focus", () -> showPlan(Plan.FOCUS, -1), '\u203a');
             p.add("Appearance", () -> showLooks(-1), '\u203a');
+            p.add("Night Shift", () -> showPlan(Plan.SHIFT, -1), '\u203a');
             p.add("Wallpaper", () -> showWallpapers(0), '\u203a');
             p.add("Widgets", () -> showWidgets(0), '\u203a');
             p.add("Dock", () -> showDock("Size"), '\u203a');
@@ -2207,8 +2548,91 @@ public class DockActivity extends Activity {
             return p;
         }
 
+        /** Focus and Night Shift: on by hand for a while, or every day between two hours. */
+        private void showPlan(Plan plan, int focus) {
+            String title = plan == Plan.FOCUS ? "Focus" : "Night Shift";
+            boolean on = plan.on(getContext());
+            int picked = plan.picked(getContext());
+            Popup p = panel(title, focus < 0 ? picked : focus, () -> showSettings(title));
+            p.add("Off", () -> plan(plan, 0), on ? ' ' : '\u2713');
+            p.add("Until I turn it off", () -> plan(plan, 1), picked == 1 ? '\u2713' : ' ');
+            p.add("For 1 hour", () -> plan(plan, 2), picked == 2 ? '\u2713' : ' ');
+            p.add("Until tomorrow", () -> plan(plan, 3), picked == 3 ? '\u2713' : ' ');
+            String times = plan.times(getContext());
+            p.add(times.isEmpty() ? "Schedule" : times, () -> showHours(plan, plan.daily(getContext()) ? 1 : 0),
+                    on && picked == 0 ? '\u2713' : '\u203a');
+            p.icon("Schedule");
+            if (plan == Plan.SHIFT) p.add("Warmth", () -> choose("Warmth", "shift_warmth", 1,
+                    new String[]{"Less", "Medium", "More"}, HomeService::shift, () -> showPlan(plan, 5)), '\u203a');
+            show(p);
+        }
+
+        private void plan(Plan plan, int pick) {
+            if (setPlan(plan, pick)) showPlan(plan, pick);
+        }
+
+        /** Switches a plan; 0 is off. Tells whether it can work here. */
+        private boolean setPlan(Plan plan, int pick) {
+            if (pick == 0) plan.stop(getContext());
+            else if (plan == Plan.SHIFT && !HomeService.connected) return needHelper();
+            else plan.start(getContext(), pick);
+            if (plan == Plan.SHIFT) HomeService.shift();
+            invalidate();
+            return true;
+        }
+
+        private boolean needHelper() {
+            dismiss();
+            notice("Night Shift needs the helper", "Turn on GlassDock Home button in Accessibility.");
+            return false;
+        }
+
+        private void showHours(Plan plan, int focus) {
+            boolean daily = plan.daily(getContext());
+            Popup p = panel("Schedule", focus, () -> showPlan(plan, 4));
+            p.add("Off", () -> daily(plan, false), daily ? ' ' : '\u2713');
+            p.add("On", () -> daily(plan, true), daily ? '\u2713' : ' ');
+            for (int i = 0; i < 2; i++) {
+                boolean start = i == 0;
+                p.add(Text.f(start ? "From: %s" : "To: %s", Plan.clock(getContext(), plan.hour(getContext(), start))),
+                        () -> showHour(plan, start), '\u203a');
+                p.icon(start ? "From" : "To");
+            }
+            show(p);
+        }
+
+        private void daily(Plan plan, boolean on) {
+            if (on && plan == Plan.SHIFT && !HomeService.connected) {
+                needHelper();
+                return;
+            }
+            plan.daily(getContext(), on);
+            if (plan == Plan.SHIFT) HomeService.shift();
+            showHours(plan, on ? 1 : 0);
+        }
+
+        private void showHour(Plan plan, boolean start) {
+            int now = plan.hour(getContext(), start);
+            Popup p = panel(start ? "From" : "To", now, () -> showHours(plan, start ? 2 : 3));
+            for (int h = 0; h < 24; h++) {
+                int hour = h;
+                p.add(Plan.clock(getContext(), h), () -> {
+                    plan.hour(getContext(), start, hour);
+                    if (plan == Plan.SHIFT) HomeService.shift();
+                    showHours(plan, start ? 2 : 3);
+                }, h == now ? '\u2713' : ' ');
+                p.icon("From");
+            }
+            show(p);
+        }
+
         /** A list of fixed choices, saved by their number under {@code key}. */
         private void choose(String title, String key, int standard, String[] names, Runnable changed, Runnable back) {
+            choose(title, key, standard, names, changed, back, null);
+        }
+
+        private void choose(String title, String key, int standard, String[] names, Runnable changed, Runnable back,
+                String icon) {
             int now = prefs.getInt(key, standard);
             Popup p = panel(title, now, back);
             for (int i = 0; i < names.length; i++) {
@@ -2216,8 +2640,9 @@ public class DockActivity extends Activity {
                 p.add(names[i], () -> {
                     prefs.edit().putInt(key, pick).apply();
                     changed.run();
-                    choose(title, key, standard, names, changed, back);
+                    choose(title, key, standard, names, changed, back, icon);
                 }, i == now ? '\u2713' : ' ');
+                if (icon != null) p.icon(icon);
             }
             show(p);
         }
@@ -2250,6 +2675,11 @@ public class DockActivity extends Activity {
             }
 
             @Override
+            public void toggle(Plan plan) {
+                setPlan(plan, plan.on(getContext()) ? 0 : 1);
+            }
+
+            @Override
             public String network() {
                 return !online ? "Offline" : wifiBars < 0 ? "Wired" : wifiBars == 3 ? "Strong signal"
                         : wifiBars == 2 ? "Good signal" : "Weak signal";
@@ -2267,6 +2697,7 @@ public class DockActivity extends Activity {
             MacAlert.closeOpen();
             Spotlight.closeOpen();
             dismiss();
+            closeBar();
             wake();
             switch (name) {
                 case "Control Center": new ControlCenter(getContext(), host, () -> frosted).show(); break;
@@ -2331,6 +2762,8 @@ public class DockActivity extends Activity {
                 });
                 p.add("Banners", () -> choose("Banners", "banners", 1, new String[]{"Off", "On"}, () -> { },
                         this::showNotices), '\u203a');
+                p.add("Badges", () -> choose("Badges", "badges", 1, new String[]{"Off", "On"}, this::loadBadges,
+                        this::showNotices), '\u203a');
                 p.add("Take permission back", () -> leave(page));
             } else p.add("Allow notifications", () -> {
                 leave(page);
@@ -2339,11 +2772,18 @@ public class DockActivity extends Activity {
             show(p);
         }
 
+        private boolean badges = prefs.getInt("badges", 1) == 1;
+
+        private void loadBadges() {
+            badges = prefs.getInt("badges", 1) == 1;
+            invalidate();
+        }
+
         /** A notification came or went, or another song plays. Only told while the home screen is in front. */
         void noticed(android.service.notification.StatusBarNotification n) {
             if (widgets.contains("playing")) stillDirty = true;
             Sheet.changed();
-            if (n != null && prefs.getInt("banners", 1) == 1 && !Sheet.isOpen()) {
+            if (n != null && prefs.getInt("banners", 1) == 1 && !Plan.FOCUS.on(getContext()) && !Sheet.isOpen()) {
                 notice(Notices.title(n), Notices.body(n));
                 noticeIcon = known.get(n.getPackageName());
             }
@@ -2359,6 +2799,7 @@ public class DockActivity extends Activity {
                     prefs.edit().putInt("accent", pick).apply();
                     Look.load(prefs);
                     stillDirty = true;
+                    if (Look.icons == IconStyle.TINTED) redrawIcons();
                     showAccents();
                 }, i == now ? '\u2713' : ' ');
                 Bitmap dot = Bitmap.createBitmap(46, 46, Bitmap.Config.ARGB_8888);
@@ -2402,9 +2843,20 @@ public class DockActivity extends Activity {
         private void showSaver(int focus) {
             Popup p = panel("Screen saver", focus, () -> showSettings("Screen saver"));
             boolean ours = Saver.ours(getContext());
-            p.add("GlassDock clock", () -> setSaver(true, 0), ours ? '\u2713' : ' ');
-            p.add("The TV's own", () -> setSaver(false, 1), ours ? ' ' : '\u2713');
+            for (int i = 0; i < Savers.NAMES.length; i++) {
+                int style = i;
+                Runnable set = () -> {
+                    prefs.edit().putInt("saver_style", style).apply();
+                    setSaver(true, style);
+                };
+                p.add(Savers.NAMES[i], i == Savers.PHOTOS ? () -> slides(set) : set,
+                        ours && i == Savers.style(getContext()) ? '\u2713' : ' ');
+            }
+            p.add("The TV's own", () -> setSaver(false, 4), ours ? ' ' : '\u2713');
             if (ours) p.add("Start now", () -> leave(Saver.start(getContext())));
+            if (ours && Savers.style(getContext()) == Savers.PHOTOS) {
+                p.add("Pictures from", () -> showSource(() -> showSaver(6)), '\u203a');
+            }
             show(p);
         }
 
@@ -2519,7 +2971,36 @@ public class DockActivity extends Activity {
                 }, i == look ? '\u2713' : ' ');
             }
             p.add("Accent colour", this::showAccents, '\u203a');
+            p.add("Icon style", this::showIconStyles, '\u203a');
             show(p);
+        }
+
+        private void showIconStyles() {
+            Popup p = panel("Icon style", Look.icons, () -> showLooks(4));
+            for (int i = 0; i < IconStyle.NAMES.length; i++) {
+                int pick = i;
+                p.add(IconStyle.NAMES[i], () -> {
+                    prefs.edit().putInt("icon_style", pick).apply();
+                    Look.load(prefs);
+                    redrawIcons();
+                    showIconStyles();
+                }, i == Look.icons ? '\u2713' : ' ');
+                p.icon(Icons.settings(i));
+            }
+            show(p);
+        }
+
+        /** Draws every icon anew in the chosen style; the worker brings in the apps' own one by one. */
+        private void redrawIcons() {
+            padIcon = Icons.launchpad();
+            inputIcon = Icons.inputs();
+            gearIcon = Icons.settings();
+            for (App a : all) {
+                a.icon = null;
+                a.shownAt = 0;
+            }
+            loadApps();
+            invalidate();
         }
 
         private void saveWidgets(List<String> list) {
@@ -2557,22 +3038,49 @@ public class DockActivity extends Activity {
             Popup p = panel("Widgets", focus, () -> showSettings("Widgets"));
             p.add("On screen: " + widgets.size() + " of " + Logic.MAX_WIDGETS, () -> showPlaced(0), '\u203a');
             p.icon("On screen");
+            p.add("Widget gallery", this::showGallery, '\u203a');
             p.add("Make your own", this::showMake, '\u203a');
             p.add("Placement", () -> choose("Placement", "widget_place", 0, new String[]{"Centre", "Top left", "Top",
                     "Top right", "Right", "Bottom right", "Bottom", "Bottom left", "Left"}, this::moveWidgets,
-                    () -> showWidgets(2)), '\u203a');
+                    () -> showWidgets(3)), '\u203a');
             p.add("Size", () -> choose("Size", "widget_size", 2, new String[]{"Small", "Medium", "Large"},
-                    this::moveWidgets, () -> showWidgets(3)), '\u203a');
-            p.add("Clock style", () -> showClock(() -> showWidgets(4)), '\u203a');
-            for (int i = 0; i < Widgets.GROUPS.length; i++) {
-                int group = i;
-                p.add(Widgets.GROUPS[i], () -> showGroup(group, 0), '\u203a');
-            }
+                    this::moveWidgets, () -> showWidgets(4)), '\u203a');
+            p.add("Clock style", () -> showClock(() -> showWidgets(5)), '\u203a');
             show(p);
         }
 
-        private void showGroup(int group, int focus) {
-            showChoices(Widgets.GROUPS[group], Widgets.inGroup(group), focus, () -> showWidgets(group + 5));
+        private void showGallery() {
+            dismiss();
+            closeBar();
+            new Gallery(getContext(), dark, () -> frosted, new Gallery.Host() {
+                @Override
+                public void preview(Canvas c, String id, float x, float y, float size) {
+                    drawOne(c, id, x, y, size, 1, true);
+                    if (id.equals("clock")) drawSecond(c, x + size / 2, y + size / 2, size / 400, 1, paint);
+                }
+
+                @Override
+                public boolean shown(String id) {
+                    return widgets.contains(id);
+                }
+
+                @Override
+                public boolean toggle(String id) {
+                    if (!widgets.contains(id) && widgets.size() >= Logic.MAX_WIDGETS) return false;
+                    saveWidgets(Logic.toggle(widgets, id, Logic.MAX_WIDGETS));
+                    return true;
+                }
+
+                @Override
+                public String count() {
+                    return Text.t("On screen: " + widgets.size() + " of " + Logic.MAX_WIDGETS);
+                }
+
+                @Override
+                public void back() {
+                    showWidgets(1);
+                }
+            }).show();
         }
 
         private void showClock(Runnable back) {
@@ -2648,7 +3156,7 @@ public class DockActivity extends Activity {
         }
 
         private void showMake() {
-            Popup p = panel("Make your own", 0, () -> showWidgets(1));
+            Popup p = panel("Make your own", 0, () -> showWidgets(2));
             p.add("Note", () -> {
                 dismiss();
                 new MacAlert(getContext(), dark, "New note", "It stays on your home screen.").icon("Note").askText(

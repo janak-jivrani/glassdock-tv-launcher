@@ -47,6 +47,17 @@ public class HomeService extends AccessibilityService {
         warning = true;
         showBanner("The TV turns off in 1 minute", "Press any button to keep it on.");
     };
+    private View warm;
+    private int warmth;
+    private boolean ticking;
+    private final BroadcastReceiver tick = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            warmUp();
+        }
+    };
+    /** Laid over the whole picture, from weak to strong. Dark, because a layer also lightens black. */
+    private static final int[] WARM = {0x24A03C00, 0x38963700, 0x578C3200};
     private long lastHome;
     private final Runnable holding = () -> DockActivity.ask("Control Center");
     private final Runnable off = () -> {
@@ -75,6 +86,7 @@ public class HomeService extends AccessibilityService {
         // After power-on the TV's own home screen is already up and sends no further event.
         if (SystemClock.elapsedRealtime() < 180_000 || updated) goHome();
         updated = false;
+        warmUp();
     }
 
     @Override
@@ -88,6 +100,14 @@ public class HomeService extends AccessibilityService {
     static boolean sleepAfter(int minutes) {
         if (self == null || Build.VERSION.SDK_INT < 28) return false;
         self.setSleep(minutes);
+        return true;
+    }
+
+    /** Turns the TV off now, as the timer would. False without the helper. */
+    static boolean sleepNow() {
+        HomeService s = self;
+        if (s == null || Build.VERSION.SDK_INT < 28) return false;
+        s.off.run();
         return true;
     }
 
@@ -111,6 +131,55 @@ public class HomeService extends AccessibilityService {
         main.postDelayed(warn, (minutes - 1) * 60_000L);
         main.postDelayed(off, minutes * 60_000L);
     }
+
+    /** Night Shift was changed. False without the helper, which alone may lay a colour over other apps. */
+    static boolean shift() {
+        HomeService s = self;
+        if (s == null) return false;
+        s.main.post(s::warmUp);
+        return true;
+    }
+
+    /** Most TVs have no warm colours of their own that an app may switch on, so a see-through layer has to do. */
+    private void warmUp() {
+        if (self != this) return;
+        if (Plan.SHIFT.daily(this) != ticking) {
+            ticking = !ticking;
+            if (ticking) {
+                IntentFilter f = new IntentFilter(Intent.ACTION_TIME_TICK);
+                f.addAction(Intent.ACTION_TIME_CHANGED);
+                f.addAction(Intent.ACTION_TIMEZONE_CHANGED);
+                f.addAction(Intent.ACTION_SCREEN_ON);
+                registerReceiver(tick, f);
+            } else unregisterReceiver(tick);
+        }
+        main.removeCallbacks(cooler);
+        boolean on = Plan.SHIFT.on(this);
+        int colour = on ? WARM[Logic.clamp(getSharedPreferences("dock_home", MODE_PRIVATE).getInt("shift_warmth", 1), 0, 2)] : 0;
+        if (on && !ticking && Plan.SHIFT.picked(this) > 1) main.postDelayed(cooler, 60_000);
+        if (colour == warmth) return;
+        warmth = colour;
+        WindowManager windows = getSystemService(WindowManager.class);
+        try {
+            if (warm != null) windows.removeView(warm);
+            warm = null;
+            if (!on) return;
+            View v = new View(this);
+            v.setBackgroundColor(colour);
+            WindowManager.LayoutParams p = new WindowManager.LayoutParams(WindowManager.LayoutParams.MATCH_PARENT,
+                    WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+                    WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+                            | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+                    PixelFormat.TRANSLUCENT);
+            p.windowAnimations = android.R.style.Animation_Toast;
+            windows.addView(v, p);
+            warm = v;
+        } catch (RuntimeException refused) {
+            warmth = 0;
+        }
+    }
+
+    private final Runnable cooler = this::warmUp;
 
     private void showBanner(String title, String text) {
         hideBanner();
@@ -186,6 +255,12 @@ public class HomeService extends AccessibilityService {
         connected = false;
         self = null;
         setSleep(0);
+        main.removeCallbacks(cooler);
+        if (ticking) unregisterReceiver(tick);
+        ticking = false;
+        if (warm != null) getSystemService(WindowManager.class).removeView(warm);
+        warm = null;
+        warmth = 0;
         return super.onUnbind(intent);
     }
 

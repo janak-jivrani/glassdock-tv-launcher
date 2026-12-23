@@ -58,8 +58,20 @@ final class Glyphs {
         add(CYAN, photo, "O 15.4 9.2 1.5", "My wallpaper", "My picture");
         add(INDIGO, "", "R 4.6 4.6 11 11 2 R 13 4.6 19.4 11 2 R 4.6 13 11 19.4 2 R 13 13 19.4 19.4 2", "Widgets");
         add(RED, "O 12 12 8 M 9.2 9.2 L 14.8 14.8 M 14.8 9.2 L 9.2 14.8", "", "Close apps", "Close all");
-        add(INDIGO, "", moon, "Sleep timer", "Dark");
+        add(INDIGO, "", moon, "Sleep timer", "Dark", "Focus");
+        add(ORANGE, "T 12 12 6.4 8.8 8", "O 12 12 4.2 X 14.2 10.4 3.4", "Night Shift", "Warmth");
+        add(ORANGE, clock, "", "For 1 hour", "Schedule", "From", "To");
+        add(INDIGO, "O 12 12 8", "O 12 12 3.6", "Until I turn it off");
+        add(ORANGE, "M 4 18.4 L 20 18.4 M 12 4.4 L 12 7 M 4.8 9 L 6.6 10.6 M 19.2 9 L 17.4 10.6", "A 12 18.4 5 180 180 Z", "Until tomorrow");
         add(0xFF30B0C7, tv + " M 12 7.8 L 12 11 L 14.2 12.2", "", "Screen saver");
+        add(BLUE, "R 4.4 4.4 19.6 19.6 4.6", "R 8 8 16 16 2.4", "Icon style", "Default", "Clear", "Tinted");
+        add(INDIGO, "", "R 4 4 11 11 2.2 R 13 4 20 11 2.2 R 4 13 11 20 2.2 M 16 13.6 L 17 13.6 L 17 16 L 19.4 16 L 19.4 17 L 17 17 L 17 19.4 "
+                + "L 16 19.4 L 16 17 L 13.6 17 L 13.6 16 L 16 16 Z", "Widget gallery");
+        add(0, "R 3 7.4 21 16.8 3.4", "O 7.8 12.1 1.6 O 12 12.1 1.6 O 16.2 12.1 1.6", "GlassDock");
+        add(INDIGO, "", moon, "Sleep");
+        add(GRAY, "O 10.6 10.6 5.8 M 15 15 L 19.4 19.4", "", "Search");
+        add(BLUE, "M 5.4 8.4 L 18.6 8.4 L 17.6 19.6 L 6.4 19.6 Z M 8.8 8.4 C 8.8 3.4 15.2 3.4 15.2 8.4", "", "Play Store");
+        add(BLUE, "M 3.8 8.4 L 20.2 8.4 L 20.2 12.8 L 17 16.2 L 7 16.2 L 3.8 12.8 Z M 8.2 12 L 15.8 12", "", "Inputs");
         add(BLUE, globe, "", "Language", "World clocks", "Clock of any city", "Africa", "America", "Asia", "Atlantic",
                 "Australia", "Europe", "Indian", "Pacific");
         // System
@@ -82,6 +94,12 @@ final class Glyphs {
         add(GRAY, "O 12 12 8 M 12 11.4 L 12 16.4", "O 12 8 1.3", "About this TV", "Device details");
         // Screen saver, wallpaper and widgets
         add(INK, clock, "", "GlassDock clock");
+        add(INK, "M 3 12 L 21 12", "R 3 6 11.3 11 1.6 R 12.7 6 21 11 1.6 R 3 13 11.3 18 1.6 R 12.7 13 21 18 1.6", "Flip clock");
+        add(0xFFAF52DE, "O 9 9.4 4.6 O 15 9.4 4.6 O 12 14.8 4.6", "", "Moving colours");
+        add(ORANGE, photo, "O 15.4 9.2 1.5", "Photos");
+        add(CYAN, "R 3.4 8 17 19 2.2 M 7.4 5 L 18.4 5 C 19.8 5 20.6 5.8 20.6 7.2 L 20.6 15.6", "M 8.4 10.6 L 13.2 13.5 L 8.4 16.4 Z",
+                "Slideshow", "Wallpapers folder", "Pictures from");
+        add(BLUE, clock, "", "Change picture");
         add(GREEN, "", "M 8.6 5.8 L 18.6 12 L 8.6 18.2 Z", "Start now");
         add(GREEN, photo, "O 15.4 9.2 1.5", "Pictures on this TV");
         add(BLUE, tv, "R 6.4 7.8 11 13.6 1 R 13 7.8 17.6 13.6 1", "On screen");
@@ -135,6 +153,7 @@ final class Glyphs {
                 + "O 16.6 6.4 3 M 9.8 18.8 L 14.2 18.8 C 13.6 21.2 10.4 21.2 9.8 18.8 Z", "Notifications", "Show notifications", "Allow notifications",
                 "Banners");
         add(GRAY, bell + " M 5 5 L 19 19", "", "Take permission back");
+        add(RED, "", "R 4 6.8 17.2 20 3.6 X 17.2 6.8 4.6 O 17.2 6.8 3.2", "Badges");
         add(BLUE, "R 3.4 8 9.4 16 1.8 R 14.6 8 20.6 16 1.8", "R 8.6 6 15.4 18 2", "Recent apps");
         add(PINK, "M 9 17 L 9 6.4 L 18.4 4.6 L 18.4 15", "O 7 17 2.4 O 16.4 15 2.4", "Now Playing", "Interface sounds");
         add(0, "", "R 7 5.6 10.4 18.4 1 R 13.6 5.6 17 18.4 1", "Pause");
@@ -152,9 +171,9 @@ final class Glyphs {
         add(INK, "R 3.5 5 20.5 19 2.4", "R 5.6 7.4 8.6 16.6 1.2", "Left");
         add(INK, "R 3.5 5 20.5 19 2.4", "R 15.4 7.4 18.4 16.6 1.2", "Right");
         add(BLUE, "M 5 12 L 19 12 M 8.4 8.4 L 4.8 12 L 8.4 15.6 M 15.6 8.4 L 19.2 12 L 15.6 15.6", "", "Size");
-        add(BLUE, "", "R 9.6 9.6 14.4 14.4 1.4", "Small");
+        add(BLUE, "", "R 9.6 9.6 14.4 14.4 1.4", "Small", "Less");
         add(BLUE, "", "R 7.8 7.8 16.2 16.2 2.2", "Medium");
-        add(BLUE, "", "R 5.6 5.6 18.4 18.4 3.2", "Large");
+        add(BLUE, "", "R 5.6 5.6 18.4 18.4 3.2", "Large", "More");
         add(INDIGO, "O 10.6 10.6 5.8 M 15 15 L 19.4 19.4 M 10.6 8.2 L 10.6 13 M 8.2 10.6 L 13 10.6", "", "Magnification");
         add(GRAY, "R 3.5 5 20.5 19 2.4 M 12 9 L 12 15.4 M 9 12.6 L 12 15.6 L 15 12.6", "", "Hide automatically");
         add(GRAY, "R 3.6 7.4 20.4 16.6 4.6", "O 8.2 12 2.8", "Off");

@@ -36,6 +36,7 @@ abstract class Sheet extends Dialog {
     private final Glass glass;
     private final Panel panel;
     private String spoken = "";
+    private final boolean corner;   // grows out of the menu bar instead of its own centre
 
     Sheet(Context c, boolean dark, Supplier<Bitmap> behind, float width, float height, int gravity, float x, float y) {
         super(c, android.R.style.Theme_Translucent_NoTitleBar);
@@ -57,6 +58,8 @@ abstract class Sheet extends Dialog {
         getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
         getWindow().setDimAmount(0.25f);
+        getWindow().setWindowAnimations(R.style.Sheet);
+        corner = gravity == (android.view.Gravity.TOP | android.view.Gravity.RIGHT);
         setContentView(panel);
         size(height);
     }
@@ -108,9 +111,12 @@ abstract class Sheet extends Dialog {
         open = this;
         panel.requestFocus();
         panel.setAlpha(0);
-        panel.setScaleX(0.95f);
-        panel.setScaleY(0.95f);
-        panel.animate().alpha(1).scaleX(1).scaleY(1).setDuration(170);
+        panel.setPivotX(width * unit * (corner ? 1 : 0.5f));
+        panel.setPivotY(corner ? 0 : height * unit / 2);
+        panel.setScaleX(corner ? 0.7f : 0.88f);
+        panel.setScaleY(corner ? 0.7f : 0.88f);
+        panel.animate().alpha(1).scaleX(1).scaleY(1).setDuration(300)
+                .setInterpolator(new android.view.animation.DecelerateInterpolator(2.4f));
         refresh();
     }
 

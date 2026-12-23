@@ -18,6 +18,9 @@ final class ControlCenter extends Sheet {
 
         void toggleDark();
 
+        /** Switches Focus or Night Shift. */
+        void toggle(Plan plan);
+
         String network();
 
         /** Opens the page or window behind a tile, by the tile's name. */
@@ -26,8 +29,8 @@ final class ControlCenter extends Sheet {
 
     private static final float W = 640, PAD = 24, GAP = 16, TILE = 112;
     private static final int[] TIMES = {0, 15, 30, 60, 90};
-    private static final String[][] ROWS = {{"Wi-Fi", "Bluetooth"}, {"Dark", "Sleep timer"}, {"Sound"},
-            {"Screen saver", "Notifications"}, {"Recent apps", "Settings"}, {"Now Playing"}};
+    private static final String[][] ROWS = {{"Wi-Fi", "Bluetooth"}, {"Dark", "Night Shift"}, {"Sound"},
+            {"Focus", "Sleep timer"}, {"Screen saver", "Notifications"}, {"Recent apps", "Settings"}, {"Now Playing"}};
 
     private final Host host;
     private final AudioManager audio;
@@ -64,6 +67,8 @@ final class ControlCenter extends Sheet {
             case "Bluetooth":
                 return Settings.Global.getInt(getContext().getContentResolver(), "bluetooth_on", 0) != 0 ? "On" : "Off";
             case "Dark": return host.isDark() ? "On" : "Off";
+            case "Focus": return Plan.FOCUS.on(getContext()) ? "On" : "Off";
+            case "Night Shift": return Plan.SHIFT.on(getContext()) ? "On" : "Off";
             case "Sleep timer": {
                 int left = HomeService.sleepLeft();
                 return left == 0 ? "Off" : left + " min";
@@ -125,6 +130,11 @@ final class ControlCenter extends Sheet {
                 later(this::refresh, 400);   // the matching wallpaper follows a moment later
                 later(this::refresh, 1200);
                 break;
+            case "Focus": host.toggle(Plan.FOCUS); break;
+            case "Night Shift":
+                if (!HomeService.connected) dismiss();   // the home screen then says what is missing
+                host.toggle(Plan.SHIFT);
+                break;
             case "Sleep timer": {
                 int i = HomeService.sleepLeft() == 0 ? 0 : Logic.clamp(minutes, 0, TIMES.length - 1);
                 minutes = (i + 1) % TIMES.length;
@@ -166,7 +176,7 @@ final class ControlCenter extends Sheet {
                 else {
                     boolean on = name.equals("Dark") ? host.isDark()
                             : name.equals("Sleep timer") ? HomeService.sleepLeft() > 0
-                            : name.equals("Bluetooth") ? state.equals("On")
+                            : name.equals("Bluetooth") || name.equals("Focus") || name.equals("Night Shift") ? state.equals("On")
                             : name.equals("Wi-Fi") ? !state.equals("Offline")
                             : name.equals("Notifications") && Notices.allowed();
                     paint.setColor(on ? Look.accent : dark ? 0x33FFFFFF : 0x24000000);
