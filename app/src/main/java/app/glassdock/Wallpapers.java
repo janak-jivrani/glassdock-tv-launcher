@@ -124,30 +124,33 @@ final class Wallpapers {
         return choice.equals(DYNAMIC) || choice.startsWith(SET) ? choice + step() : choice + dark;
     }
 
-    /** A small rounded copy of a picture for the list; null when it cannot be read. */
+    /** A small copy of a picture for Settings; null when it cannot be read. "../" leads to the owner's single pictures. */
+    static final int WIDE = 240, HIGH = 135;   // the small pictures of Settings
+
     static Bitmap small(Context c, String file) {
-        Bitmap b = THUMBS.get(file);
+        File from = file.startsWith("../") ? new File(c.getExternalFilesDir(null), file.substring(3)) : new File(folder(c), file);
+        String key = file + from.lastModified();   // the picked picture changes under the same name
+        Bitmap b = THUMBS.get(key);
         if (b != null) return b;
         BitmapFactory.Options o = new BitmapFactory.Options();
         o.inSampleSize = 8;
-        Bitmap full = BitmapFactory.decodeFile(new File(folder(c), file).getPath(), o);
+        Bitmap full = BitmapFactory.decodeFile(from.getPath(), o);
         if (full == null) return null;
-        b = Bitmap.createBitmap(92, 92, Bitmap.Config.ARGB_8888);
-        Canvas to = new Canvas(b);
-        Path shape = new Path();
-        shape.addRoundRect(0, 0, 92, 92, 23, 23, Path.Direction.CW);
-        to.clipPath(shape);
-        float w = 46f * full.getWidth() / full.getHeight();
-        to.drawBitmap(full, null, new RectF(46 - w, 0, 46 + w, 92), new Paint(Paint.FILTER_BITMAP_FLAG));
+        b = Bitmap.createBitmap(WIDE, HIGH, Bitmap.Config.RGB_565);
+        float k = Math.max(WIDE / (float) full.getWidth(), HIGH / (float) full.getHeight());
+        float w = full.getWidth() * k / 2, h = full.getHeight() * k / 2;
+        new Canvas(b).drawBitmap(full, null, new RectF(WIDE / 2f - w, HIGH / 2f - h, WIDE / 2f + w, HIGH / 2f + h),
+                new Paint(Paint.FILTER_BITMAP_FLAG));
         full.recycle();
-        THUMBS.put(file, b);
+        THUMBS.put(key, b);
         return b;
     }
 
     /** The saved choice; without one, the owner's copied-in picture if there is any, else the first painting. */
     static String choice(Context c) {
         boolean own = new File(c.getExternalFilesDir(null), "wallpaper-light.jpg").exists();
-        String saved = c.getSharedPreferences("dock_home", Context.MODE_PRIVATE).getString("wallpaper", own ? "own" : IDS[0]);
+        android.content.SharedPreferences p = c.getSharedPreferences("dock_home", Context.MODE_PRIVATE);
+        String saved = p.getString(Spaces.key("wallpaper", p.getInt("space", 1)), p.getString("wallpaper", own ? "own" : IDS[0]));
         if (saved.startsWith(FILE) && !new File(folder(c), saved.substring(FILE.length())).exists()) saved = own ? "own" : IDS[0];
         return saved.equals("own") && !own ? IDS[0] : saved;
     }
@@ -201,12 +204,8 @@ final class Wallpapers {
         Picture full = new Picture();
         paint(full.beginRecording(1920, 1080), id, dark);
         full.endRecording();
-        b = Bitmap.createBitmap(92, 92, Bitmap.Config.ARGB_8888);
-        Canvas c = new Canvas(b);
-        Path shape = new Path();
-        shape.addRoundRect(0, 0, 92, 92, 23, 23, Path.Direction.CW);
-        c.clipPath(shape);
-        c.drawPicture(full, new RectF(-36, 0, 128, 92));
+        b = Bitmap.createBitmap(WIDE, HIGH, Bitmap.Config.RGB_565);
+        new Canvas(b).drawPicture(full, new RectF(0, 0, WIDE, HIGH));
         THUMBS.put(id + dark, b);
         return b;
     }

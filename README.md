@@ -4,8 +4,8 @@
 
 ### A macOS-style home screen for Android TV and Google TV
 
-A magnifying glass Dock, Control Center, 80 desktop widgets, Mac-style search, folders, and light and dark mode.<br>
-**No ads. No sponsored rows. No tracking. No internet permission. Under 1 MB.**
+A glass Dock, System Settings, Control Center, several desktops, 80 widgets, Mac-style search, and light and dark mode.<br>
+**No ads. No sponsored rows. No tracking. No accounts. Under 1 MB.**
 
 [![Release](https://img.shields.io/github/v/release/janak-jivrani/glassdock-tv-launcher?label=download&color=0A84FF)](https://github.com/janak-jivrani/glassdock-tv-launcher/releases/latest)
 [![Stars](https://img.shields.io/github/stars/janak-jivrani/glassdock-tv-launcher?color=FFD60A)](https://github.com/janak-jivrani/glassdock-tv-launcher/stargazers)
@@ -32,8 +32,8 @@ Most TV home screens are built around adverts and suggestions. GlassDock shows y
 | | |
 | --- | --- |
 | 🚫 **No ads** | No banners, no sponsored rows, no "recommended for you" |
-| 🔒 **Private by design** | Without internet permission, the app cannot send anything anywhere |
-| 🪶 **Light** | An APK under 1 MB and about 40 MB of memory after a fresh start (up to 80 MB after heavy use), measured on a TV with 1.9 GB |
+| 🔒 **Private by design** | No analytics, no accounts. The internet is used for one thing only: the weather, and only if you add a weather widget |
+| 🪶 **Light** | An APK under 1 MB and about 40 MB of memory after a fresh start (up to 90 MB after heavy use), measured on a TV with 1.9 GB |
 | 🏠 **Stays your home screen** | A helper brings you back to GlassDock when the TV's own home screen opens |
 | ↩️ **Easy to undo** | It never removes or disables the TV's own home screen |
 
@@ -41,17 +41,36 @@ Most TV home screens are built around adverts and suggestions. GlassDock shows y
 
 ### 🖥️ Dock and apps
 
-- **Magnifying Dock.** Icons grow around the one in focus. It holds up to 12 apps, and a dot marks the apps you have opened.
-- **Your kind of Dock.** Three sizes, three strengths of magnification, at the bottom, left or right, and hidden when you do not use it.
+- **The Dock** holds up to 12 apps, and a dot marks the apps you have opened.
+- **Your kind of Dock.** Three sizes, magnification if you like it, at the bottom, left or right, and hidden when you do not use it. It starts as on a Mac: at the bottom, without magnification.
+- **Several desktops.** Up to six, each with its own name, widgets and wallpaper. Press on past the end of the Dock, or use the channel keys, to slide to the next one.
 - **All apps** in a grid: press Up.
 - **Folders.** Group apps under any name, such as Movies or News.
-- **Recent apps.** Press Home twice for a row of the apps you opened last.
+- **Recent apps.** Press Home twice: the last app stands large in the middle, the others wait in a slanted pile beside it, as in Stage Manager.
 - **App lock.** Ask for a PIN before chosen apps. It covers apps opened from GlassDock and keeps small children out. It is no full parental control: other ways into an app, such as the TV's own settings, stay open.
 - **App options.** Hold OK on an app to open it, move it, add it to or remove it from the Dock, see its App info or Play Store page, or uninstall it.
 - **HDMI and other inputs** in the Dock.
 - **Close apps.** One press closes all on Android 13 and older. Android 14 leaves that to the system, so there each app leads to its Force stop page.
 
 ![All apps](docs/apps.png)
+
+### ⚙️ System Settings
+
+A window laid out like the one on the Mac: sidebar and search on the left, cards with switches, sliders and pop-up menus on the right. Wallpapers, looks, accent colours and icon styles are chosen from pictures.
+
+![The Settings window](docs/settings.png)
+
+![Choosing the look, the accent colour and the icon style](docs/appearance.png)
+
+The TV's own pages (Wi-Fi, picture, sound, Bluetooth, storage, accounts, accessibility, date and time, updates) open from the same window. GlassDock lists only those your TV has.
+
+### 👨‍👩‍👧 Kids mode, Screen Time and Shortcuts
+
+- **Kids mode** shows only the apps you allow, with a daily limit if you want one. Leaving it, or giving more time, needs your PIN. It is no full parental control: the TV's own settings stay reachable with the remote, so that a forgotten PIN never locks you out.
+- **Screen Time** counts how long each app was watched, day by day for a week. It is off at first, and the numbers stay on the TV.
+- **Shortcuts** do several things with one press, for example "Movie night": Focus, Night Shift and the dark look.
+- **Remote shortcuts.** Choose what double Home, long Home and the coloured buttons do: open an app, start a shortcut, go to the next desktop and more.
+- **Backup.** Save your whole setup to a file and bring it back later. PINs, locked apps and Kids mode are left out of it.
 
 ### 🎛️ Control Center
 
@@ -106,8 +125,11 @@ Put up to 14 on screen, in any mix. The **widget gallery** shows each one live b
 | TV and network | Memory, storage, Wi-Fi signal, time since restart, Android version |
 | Fun | Thought of the day, word of the day, daily dice, star sign |
 | World clocks | Cities around the world, one by one or four together |
+| Weather | The weather now, and the next five days, for a city you choose |
 
-**Analog, digital or both:** switch the clock in Settings > Widgets > Clock style.
+**Stacks.** Lay up to six widgets on one another; they take turns by themselves.
+
+**Analog, digital or both:** switch the clock in Settings > Desktop & Dock > Clock style.
 
 **Place them** in the centre, along an edge or in a corner, in three sizes.
 
@@ -126,8 +148,6 @@ Put up to 14 on screen, in any mix. The **widget gallery** shows each one live b
 - **Interface sounds**, if you like them. They are off at first.
 - **macOS-style icons, alerts, menus and banners**, and a shimmer while icons load.
 
-![Settings in dark mode](docs/settings.png)
-
 ![Clear icons in dark mode](docs/clear.png)
 
 ![Widgets in a corner, the Dock at the side](docs/side.png)
@@ -144,10 +164,6 @@ Put up to 14 on screen, in any mix. The **widget gallery** shows each one live b
 - **English, हिन्दी and ગુજરાતી.** GlassDock follows the TV's language, or the one you choose. The Hindi and Gujarati texts have not been checked by native speakers yet, so corrections are very welcome.
 - **Screen readers.** Every item is announced with its name and position, such as "Netflix, 2 of 12".
 
-### ⚙️ The TV's own settings stay within reach
-
-Wi-Fi, picture, sound, Bluetooth, storage, accounts, accessibility, date and time, updates and more. GlassDock lists only the pages your TV has. **About this TV** shows model, processor, memory and storage at a glance.
-
 ## Remote control
 
 | Key | Does |
@@ -159,8 +175,10 @@ Wi-Fi, picture, sound, Bluetooth, storage, accounts, accessibility, date and tim
 | Hold OK, or Menu | App options; Control Center on the Apps, Inputs and Settings icons |
 | Back | Close a panel |
 | Home | Back to GlassDock |
-| Home twice | Recent apps |
-| Hold Home | Control Center |
+| Home twice | Recent apps, or what you choose |
+| Hold Home | Control Center, or what you choose |
+| Channel up, down | Next or previous desktop |
+| Red, green, yellow, blue | What you choose in Settings > Remote & Keyboard |
 
 With the Dock at the left or right, the arrows turn with it: towards the centre shows all apps, towards the edge opens search.
 
@@ -222,6 +240,14 @@ Open Settings > Wallpaper once before you copy, so that GlassDock makes the fold
 
 **Turn debugging off again when you are done.**
 
+### Backups
+
+Settings > General > Backup keeps them in `Download/GlassDock` and in GlassDock's own folder. To bring one to another TV, copy it into that folder there and choose Restore a backup:
+
+```bash
+adb push backup.txt /sdcard/Android/data/app.glassdock/files/backups/
+```
+
 ### Remove
 
 ```bash
@@ -232,16 +258,19 @@ The TV's own home screen takes over again.
 
 ## Permissions and privacy
 
-GlassDock has **no internet permission**, no analytics and no accounts.
+GlassDock has no analytics and no accounts, and sends nothing about you anywhere.
+
+**The one use of the internet is the weather.** Once you have chosen a city and a weather widget is on screen, GlassDock asks [Open-Meteo](https://open-meteo.com) for the forecast of that city, about every half hour. The search for a city sends the name you typed. Without a weather widget, GlassDock does not go online.
 
 | Permission | Why |
 | --- | --- |
-| Accessibility helper | Answers the Home key, notices when the TV's own home screen opens, and runs the sleep timer. It cannot read the screen. |
+| Accessibility helper | Answers the Home key, notices when the TV's own home screen opens, and runs the sleep timer. For Kids mode and Screen Time it also notices which app is in front. It cannot read the screen. |
 | Notification access | Optional, off at first. Shows notifications, badges and what is playing. |
 | `WRITE_SECURE_SETTINGS` | Optional, granted over ADB. Switches the helper back on if Android drops it, and selects the screen saver. |
 | `REQUEST_DELETE_PACKAGES` | Opens Android's own uninstall question. |
 | `KILL_BACKGROUND_PROCESSES` | Closes apps on Android 13 and older. |
 | `READ_MEDIA_IMAGES` | Asked for only when you choose a picture as wallpaper, or a slideshow of the pictures on the TV. |
+| `INTERNET` | The weather, as described above. |
 | `ACCESS_NETWORK_STATE` | Shows the Wi-Fi symbol. |
 | `RECEIVE_BOOT_COMPLETED` | Checks the helper after power-on. |
 
@@ -262,7 +291,7 @@ That is normal. The TV starts its own screen first, and GlassDock takes over as 
 <details>
 <summary><b>The screen saver never starts by itself.</b></summary>
 
-Choose it in Settings > Screen saver. Then check that **Stay awake** is off in the TV's Developer options: it blocks every screen saver.
+Choose it in Settings > Wallpaper > Screen saver. Then check that **Stay awake** is off in the TV's Developer options: it blocks every screen saver.
 </details>
 
 <details>
@@ -272,7 +301,7 @@ Turn on **GlassDock Home button** in the TV's Settings > Accessibility. The time
 </details>
 
 <details>
-<summary><b>I forgot the PIN of the app lock.</b></summary>
+<summary><b>I forgot the PIN of the app lock or of Kids mode.</b></summary>
 
 Clear GlassDock's data in the TV's Settings > Apps, or run `adb shell pm clear app.glassdock`. That also resets your Dock, widgets, folders and wallpapers. Then turn on **GlassDock Home button** in Accessibility again.
 </details>
@@ -326,6 +355,10 @@ Android draws its own uninstall and permission questions. An app cannot restyle 
 | `ControlCenter.java`, `NoticeCenter.java`, `Switcher.java`, `About.java`, `PinPad.java` | Control Center, notifications, recent apps, About, PIN |
 | `Gallery.java`, `IconStyle.java` | The widget gallery; dark, clear and tinted icons |
 | `Notices.java` | Notification access and what is playing |
+| `Pane.java` | Where everything lies on a page of the Settings window |
+| `Spaces.java`, `Stacks.java`, `Weather.java` | Desktops, widget stacks, the weather |
+| `Kids.java`, `Usage.java`, `ScreenTime.java`, `Shortcut.java` | Kids mode, Screen Time, Shortcuts |
+| `Backup.java`, `Files.java` | Backups |
 | `Folders.java`, `Lock.java`, `Look.java`, `Sounds.java` | Folders, app lock, accent colour, sounds |
 | `Glyphs.java` | The icons of menus and search |
 | `MacAlert.java` | Alerts with text and date fields |
@@ -341,6 +374,6 @@ Your own builds are signed with your debug key. Use a private key before you han
 
 ## Licence and credits
 
-[MIT](LICENSE). The Home button approach started from [CleanYourTV](https://github.com/Gathin23/cleanyourtv) by Gathin (MIT). The typeface is [Inter](FONT-LICENSE-INTER.txt) (SIL Open Font License).
+[MIT](LICENSE). The Home button approach started from [CleanYourTV](https://github.com/Gathin23/cleanyourtv) by Gathin (MIT). Weather data by [Open-Meteo.com](https://open-meteo.com) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). The typeface is [Inter](FONT-LICENSE-INTER.txt) (SIL Open Font License).
 
 GlassDock is an independent project, not affiliated with or endorsed by Apple or Google. macOS is a trademark of Apple Inc. Android TV and Google TV are trademarks of Google LLC. App icons in the screenshots belong to their owners.

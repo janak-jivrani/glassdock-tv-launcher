@@ -59,7 +59,24 @@ public class HomeService extends AccessibilityService {
     /** Laid over the whole picture, from weak to strong. Dark, because a layer also lightens black. */
     private static final int[] WARM = {0x24A03C00, 0x38963700, 0x578C3200};
     private long lastHome;
-    private final Runnable holding = () -> DockActivity.ask("Control Center");
+    private final Runnable holding = () -> DockActivity.ask("key_hold");
+
+    // Screen Time and Kids mode: which app is in front, since when, and whether the picture is on.
+    private final java.util.Map<String, Boolean> isApp = new java.util.HashMap<>();
+    private String front;
+    private long since;
+    private boolean dark, told, watching;
+    private final Runnable minute = this::count;
+    private final BroadcastReceiver power = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            count();
+            String a = intent.getAction();
+            dark = Intent.ACTION_SCREEN_OFF.equals(a) || Intent.ACTION_DREAMING_STARTED.equals(a);
+            since = SystemClock.elapsedRealtime();
+            front(front);
+        }
+    };
     private final Runnable off = () -> {
         setSleep(0);
         performGlobalAction(GLOBAL_ACTION_LOCK_SCREEN);
@@ -87,13 +104,82 @@ public class HomeService extends AccessibilityService {
         if (SystemClock.elapsedRealtime() < 180_000 || updated) goHome();
         updated = false;
         warmUp();
+        if (!watching) {
+            IntentFilter f = new IntentFilter(Intent.ACTION_SCREEN_OFF);
+            f.addAction(Intent.ACTION_SCREEN_ON);
+            f.addAction(Intent.ACTION_DREAMING_STARTED);
+            f.addAction(Intent.ACTION_DREAMING_STOPPED);
+            registerReceiver(power, f);
+            watching = true;
+        }
     }
 
     @Override
     public void onAccessibilityEvent(AccessibilityEvent e) {
         if (e.getEventType() != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return;
         if (e.getPackageName() == null || e.getClassName() == null) return;
-        if (Logic.replaces(e.getPackageName().toString(), e.getClassName().toString(), homes)) goHome();
+        String pkg = e.getPackageName().toString(), cls = e.getClassName().toString();
+        if (Logic.replaces(pkg, cls, homes)) goHome();
+        else if (pkg.equals(getPackageName())) {
+            if (cls.startsWith("app.glassdock.")) front(null);
+        } else if (isApp(pkg)) {   // everything else, such as the keyboard or the volume, lies over the app
+            front(pkg);
+            guard();
+        }
+    }
+
+    /** Something the owner opens, not a part of Android. */
+    private boolean isApp(String pkg) {
+        Boolean known = isApp.get(pkg);
+        if (known == null) {
+            PackageManager pm = getPackageManager();
+            known = !DockActivity.HIDDEN.contains(pkg)
+                    && (pm.getLeanbackLaunchIntentForPackage(pkg) != null || pm.getLaunchIntentForPackage(pkg) != null);
+            isApp.put(pkg, known);
+        }
+        return known;
+    }
+
+    private void front(String pkg) {
+        count();
+        front = pkg;
+        main.removeCallbacks(minute);
+        if (front != null && !dark && (Usage.on(this) || Kids.on(Kids.prefs(this)))) main.postDelayed(minute, 30_000);
+    }
+
+    /** Books the time since the last look, then looks again later while an app is in front. */
+    private void count() {
+        main.removeCallbacks(minute);
+        long now = SystemClock.elapsedRealtime();
+        int seconds = (int) Math.min(60, (now - since + 500) / 1000);
+        if (front == null || dark) {
+            since = now;
+            return;
+        }
+        boolean usage = Usage.on(this), kids = Kids.on(Kids.prefs(this));
+        if (seconds > 0) {
+            since = now;
+            if (usage) Usage.add(this, front, seconds);
+            if (kids) Kids.use(Kids.prefs(this), seconds);
+        }
+        if (kids) guard();
+        if (usage || kids) main.postDelayed(minute, 30_000);
+    }
+
+    /** Kids mode: closes apps that were not chosen, and every app when the day's time is over. */
+    private void guard() {
+        android.content.SharedPreferences p = Kids.prefs(this);
+        if (front == null || !Kids.on(p)) return;
+        int left = Kids.left(p);
+        if (!Kids.allowed(p, front) || left == 0) {
+            if (left == 0) DockActivity.ask("Time is up");
+            goHome();
+        } else if (left > 300) told = false;
+        else if (!told) {
+            told = true;
+            showBanner("5 minutes left", "Then the apps close for today.");
+            main.postDelayed(hide, 6000);
+        }
     }
 
     /** Turns the TV off after some minutes; 0 cancels. Tells whether the timer can work here. */
@@ -222,7 +308,7 @@ public class HomeService extends AccessibilityService {
             main.postDelayed(holding, 700);
             boolean twice = e.getEventTime() - lastHome < 450;
             lastHome = twice ? 0 : e.getEventTime();
-            if (twice) main.post(() -> DockActivity.ask("Recent apps"));
+            if (twice) main.post(() -> DockActivity.ask("key_home2"));
         } else if (e.getAction() == KeyEvent.ACTION_UP) main.removeCallbacks(holding);
         return true;
     }
@@ -258,6 +344,10 @@ public class HomeService extends AccessibilityService {
         main.removeCallbacks(cooler);
         if (ticking) unregisterReceiver(tick);
         ticking = false;
+        front = null;
+        main.removeCallbacks(minute);
+        if (watching) unregisterReceiver(power);
+        watching = false;
         if (warm != null) getSystemService(WindowManager.class).removeView(warm);
         warm = null;
         warmth = 0;

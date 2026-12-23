@@ -22,7 +22,7 @@ import java.util.TimeZone;
  */
 final class Widgets {
     static final String[] GROUPS = {"Time", "Calendar", "Progress", "Countdowns", "TV and network", "Fun",
-            "World clocks"};
+            "World clocks", "Weather"};
     /** Id to shown name, in gallery order. */
     private static final Map<String, String> NAMES = new LinkedHashMap<>();
     private static final Map<String, Integer> GROUP = new LinkedHashMap<>();
@@ -50,6 +50,7 @@ final class Widgets {
                 "model", "TV model", "screen", "Screen", "cores", "Processor cores", "playing", "Now Playing");
         add(5, "thought", "Thought of the day", "word", "Word of the day", "tip", "Remote tip", "dice", "Daily dice",
                 "coin", "Daily coin flip", "lucky", "Lucky number", "animal", "Zodiac year", "zodiac", "Star sign");
+        add(7, "weather", "Weather now", "forecast", "Five days");
         for (String zone : new String[]{"Asia/Kolkata", "Europe/London", "Europe/Paris", "Europe/Berlin",
                 "Europe/Madrid", "Europe/Rome", "Europe/Istanbul", "Europe/Moscow", "Africa/Cairo", "Africa/Lagos",
                 "Africa/Nairobi", "Africa/Johannesburg", "Asia/Dubai", "Asia/Karachi", "Asia/Dhaka", "Asia/Bangkok",
@@ -68,7 +69,7 @@ final class Widgets {
     /** The name of the group a widget belongs to, whose icon it shows in lists. */
     static String group(String id) {
         Integer group = GROUP.get(id);
-        return group != null ? GROUPS[group] : id.startsWith("note:") ? "Note" : id.startsWith("count:") ? "Countdown"
+        return Stacks.is(id) ? "Widget stack" : group != null ? GROUPS[group] : id.startsWith("note:") ? "Note" : id.startsWith("count:") ? "Countdown"
                 : "World clocks";
     }
 
@@ -80,13 +81,15 @@ final class Widgets {
 
     /** 0 analog, 1 digital, 2 both, -1 neither. */
     static int clockStyle(List<String> ids) {
-        boolean analog = ids.contains("clock"), digital = ids.contains("time");
+        List<String> all = Stacks.flat(ids);
+        boolean analog = all.contains("clock"), digital = all.contains("time");
         return analog && digital ? 2 : digital ? 1 : analog ? 0 : -1;
     }
 
     /** The same widgets with the clock changed where it stands, or put first if there was none. */
     static List<String> withClock(List<String> ids, int style) {
         List<String> out = new ArrayList<>(ids);
+        for (String s : new String[]{"clock", "time"}) if (!ids.contains(s)) out = Stacks.without(out, s);   // out of a stack
         int a = out.indexOf("clock"), d = out.indexOf("time");
         int at = a < 0 ? Math.max(d, 0) : d < 0 ? a : Math.min(a, d);
         out.remove("clock");
@@ -121,6 +124,11 @@ final class Widgets {
 
     static boolean valid(String id) {
         if (NAMES.containsKey(id)) return true;
+        if (Stacks.is(id)) {
+            List<String> parts = Stacks.parts(id);
+            for (String s : parts) if (!valid(s)) return false;
+            return parts.size() > 1 && Stacks.of(parts).equals(id);
+        }
         if (id.startsWith("city:")) return Arrays.asList(TimeZone.getAvailableIDs()).contains(id.substring(5));
         if (id.startsWith("note:")) return !unhex(id.substring(5)).isEmpty();
         return id.startsWith("count:") && id.length() > 15 && id.charAt(14) == ':' && day(id.substring(6, 14)) != null
@@ -130,6 +138,7 @@ final class Widgets {
     static String name(String id) {
         String known = NAMES.get(id);
         if (known != null) return known;
+        if (Stacks.is(id)) return "Stack of " + Stacks.parts(id).size() + " widgets";
         if (id.startsWith("city:")) return city(id.substring(5));
         if (id.startsWith("note:")) return Text.f("Note: %s", unhex(id.substring(5)));
         if (id.startsWith("count:")) return Text.f("Countdown: %s", unhex(id.substring(15)));
@@ -172,7 +181,7 @@ final class Widgets {
         return new String(b, StandardCharsets.UTF_8);
     }
 
-    private static Calendar day(String yyyymmdd) {
+    static Calendar day(String yyyymmdd) {
         if (!yyyymmdd.matches("[0-9]{8}")) return null;
         int y = Integer.parseInt(yyyymmdd.substring(0, 4)), m = Integer.parseInt(yyyymmdd.substring(4, 6)),
                 d = Integer.parseInt(yyyymmdd.substring(6));

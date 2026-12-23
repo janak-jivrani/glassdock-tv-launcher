@@ -64,6 +64,11 @@ abstract class Sheet extends Dialog {
         size(height);
     }
 
+    /** Without a pane of glass, for a window that paints its whole background itself. */
+    protected final void bare() {
+        panel.setBackground(null);
+    }
+
     protected final void setDark(boolean dark) {
         this.dark = dark;
         glass.dark = dark;

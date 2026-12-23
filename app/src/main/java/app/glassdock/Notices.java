@@ -23,8 +23,8 @@ import java.util.List;
 import java.util.function.Consumer;
 
 /**
- * Notifications and what is playing. It runs only after the owner allows it on the TV's own page. Nothing is stored,
- * and without internet permission nothing can leave the TV.
+ * Notifications and what is playing. It runs only after the owner allows it on the TV's own page. Nothing is stored
+ * and nothing leaves the TV.
  */
 public class Notices extends NotificationListenerService {
     private static volatile Notices self;

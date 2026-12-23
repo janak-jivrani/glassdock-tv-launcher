@@ -12,7 +12,7 @@ import java.util.TimeZone;
 
 public class WidgetsTest {
     /** Drawn or measured by DockActivity, so they have no text of their own. */
-    private static final List<String> DRAWN = Arrays.asList("clock", "calendar", "date", "world", "moon", "binary",
+    private static final List<String> DRAWN = Arrays.asList("weather", "forecast", "clock", "calendar", "date", "world", "moon", "binary",
             "system", "memory", "storage", "network", "uptime", "apps", "android", "model", "screen", "cores", "playing");
 
     @Test public void galleryIsLargeAndEveryWidgetShowsSomethingEveryDay() {
