@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">GlassDock</string>
+    <string name="helper_name">GlassDock Home button</string>
+    <string name="helper_description">Opens GlassDock when you press Home or when the TV\'s own home screen appears. It sees which screen opens and the remote\'s Home key. It never reads what is on the screen, and GlassDock has no internet access.</string>
+</resources>

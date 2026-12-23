@@ -1,0 +1,15 @@
+# Build output
+.gradle/
+build/
+local.properties
+*.apk
+.idea/
+.DS_Store
+# Private: backups and lists from your own TV
+backup-*/
+launcher-builds/
+disable-list.txt
+disabled-by-me.txt
+/restore.sh
+# Your own wallpapers
+wallpaper-*.jpg
