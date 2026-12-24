@@ -10,6 +10,7 @@ import android.database.Cursor;
 import android.provider.MediaStore;
 import android.view.Display;
 import android.app.ActivityManager;
+import android.app.role.RoleManager;
 import android.content.BroadcastReceiver;
 import android.content.ComponentName;
 import android.content.Context;
@@ -98,9 +99,6 @@ public class DockActivity extends Activity {
     private HomeView view;
     private SecondHand hand;
     private boolean trimmed, started;
-    private final Runnable repair = () -> {
-        if (!worker.isShutdown()) worker.execute(() -> HomeService.repair(getApplicationContext()));
-    };
     private volatile Map<String, App> known = new LinkedHashMap<>();   // written by the worker only
     private SharedPreferences prefs;
 
@@ -160,21 +158,6 @@ public class DockActivity extends Activity {
 
     /** The one home screen alive. Android keeps one started as an app apart from one started by the Home button. */
     private static java.lang.ref.WeakReference<DockActivity> alive = new java.lang.ref.WeakReference<>(null);
-    /** It gets the keys itself now, so the helper need not look for held buttons. */
-    static volatile boolean inFront;
-
-    @Override
-    protected void onResume() {
-        super.onResume();
-        inFront = true;
-    }
-
-    @Override
-    protected void onPause() {
-        inFront = false;
-        super.onPause();
-    }
-
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -214,7 +197,6 @@ public class DockActivity extends Activity {
         started = true;
         Notices.listener = view::noticed;
         view.wake();
-        view.postDelayed(this::serve, 250);
         hand.invalidate();
         view.forgetStopped();
         view.refreshStatus();
@@ -223,8 +205,6 @@ public class DockActivity extends Activity {
             trimmed = false;
             loadApps();
         }
-        view.removeCallbacks(repair);
-        view.postDelayed(repair, 5000);
     }
 
     /** Memory is short and another app is in front: keep the Dock's icons, drop everything that can be redrawn. */
@@ -256,33 +236,8 @@ public class DockActivity extends Activity {
         unregisterReceiver(packages);
         unregisterReceiver(rest);
         view.removeCallbacks(reload);
-        view.removeCallbacks(repair);
         worker.shutdownNow();
         super.onDestroy();
-    }
-
-    private static String wanted;
-
-    /** A quick action was done from another app. */
-    static void quick() {
-        DockActivity home = alive.get();
-        if (home != null && !home.isDestroyed()) home.view.changed();
-    }
-
-    /** Opens a window of the home screen as soon as that is in front: the Home button was held or pressed twice. */
-    static void ask(String window) {
-        wanted = window;
-        DockActivity home = alive.get();
-        if (home != null) home.view.postDelayed(home::serve, 200);   // Home itself closes windows first
-    }
-
-    private void serve() {
-        String window = wanted;
-        if (window == null || !started || isDestroyed()) return;
-        wanted = null;
-        if (view.locked) return;
-        if (window.startsWith("key_")) view.press(window);
-        else view.openTile(window);
     }
 
     @Override
@@ -346,7 +301,6 @@ public class DockActivity extends Activity {
     }
 
     private void saveDock(List<App> dock) {
-        if (Kids.on(prefs)) return;   // it shows a part of the Dock only
         List<String> names = new ArrayList<>();
         for (App a : dock) names.add(a.pkg);
         prefs.edit().putString(KEY_DOCK, TextUtils.join(",", names)).apply();
@@ -835,7 +789,6 @@ public class DockActivity extends Activity {
         private boolean loaded;
         private List<Spaces.Space> spaces = Spaces.parse(prefs.getString("spaces", ""));
         private List<String> widgets = savedWidgets();
-        private List<App> whole = new ArrayList<>();   // also the apps that Kids mode hides
         private RenderNode leaving;                    // the widgets of the desktop that slides away
         private float slide;                           // how far the desktops still have to go, from -1 to 1
         private Bitmap oldWallpaper;
@@ -899,7 +852,7 @@ public class DockActivity extends Activity {
         private void arrangeDock() {
             Object at = slots.get(Logic.clamp(dockFocus, 0, slots.size() - 1));
             List<Object> out = new ArrayList<>();
-            if (finder && !Kids.on(prefs)) out.add("Finder");
+            if (finder) out.add("Finder");
             out.add("Apps");
             int first = out.size();
             out.addAll(dock);
@@ -954,14 +907,8 @@ public class DockActivity extends Activity {
 
         void setApps(List<App> apps, List<App> docked) {
             // Keep icons already drawn, so an install or update never flashes the whole Dock.
-            for (App a : apps) for (App old : whole) if (old.pkg.equals(a.pkg)) {
+            for (App a : apps) for (App old : all) if (old.pkg.equals(a.pkg)) {
                 if (a.icon != null) a.shownAt = old.shownAt;
-            }
-            whole = apps;
-            if (Kids.on(prefs)) {
-                apps = new ArrayList<>(apps);
-                apps.removeIf(a -> !Kids.allowed(prefs, a.pkg));
-                docked.removeIf(a -> !Kids.allowed(prefs, a.pkg));
             }
             all = apps;
             dock = docked;
@@ -1083,7 +1030,7 @@ public class DockActivity extends Activity {
         }
 
         void trim() {
-            for (App a : whole) if (indexInDock(a) < 0) {
+            for (App a : all) if (indexInDock(a) < 0) {
                 a.icon = null;
                 a.shownAt = 0;
             }
@@ -2445,7 +2392,6 @@ public class DockActivity extends Activity {
 
         /** The menus on the left; after them the signs on the right, which open a window or a page instead. */
         private void openBar() {
-            if (Kids.on(prefs)) return;
             closePad();
             Popup own = new Popup("GlassDock"), view = new Popup("View"), go = new Popup("Go"), app;
             own.add("About this TV", () -> openTile("About this TV"));
@@ -2457,9 +2403,6 @@ public class DockActivity extends Activity {
             own.add("Close apps", this::showOpen);
             own.line();
             own.add("Screen saver", () -> openTile("Screen saver"));
-            own.add("Sleep", () -> {
-                if (!HomeService.sleepNow()) openTile("No helper");
-            });
             own.add("Lock Screen", this::lock);
             app = menuOf(slots.get(dockFocus));
             if (app == null) {
@@ -2729,7 +2672,6 @@ public class DockActivity extends Activity {
                         out.add(new Spotlight.Hit(a.label, "App", a.icon, () -> launch(a)));
                     }
                 }
-                if (Kids.on(prefs)) continue;
                 for (Shortcut s : shortcuts()) {
                     if (Logic.rank(s.name, text) == rank) out.add(new Spotlight.Hit(s.name, "Shortcut", Glyphs.tile("Shortcuts"), () -> run(s)));
                 }
@@ -2737,7 +2679,7 @@ public class DockActivity extends Activity {
             }
             // The store stays in sight however many apps fit.
             while (out.size() >= Spotlight.ROWS) out.remove(out.size() - 1);
-            if (sum == null && !Kids.on(prefs)) {
+            if (sum == null) {
                 out.add(new Spotlight.Hit(text, "Search in Play Store", storeIcon(), () -> open(new Intent(
                         Intent.ACTION_VIEW, Uri.parse("market://search?c=apps&q=" + Uri.encode(text))))));
             }
@@ -2859,10 +2801,6 @@ public class DockActivity extends Activity {
         }
 
         private void launch(App app) {
-            if (Kids.on(prefs) && Kids.left(prefs) == 0) {
-                notice("Time is up", "Ask a grown-up for more time.");
-                return;
-            }
             unlocked(app.pkg, app.label, () -> {
                 if (!open(new Intent(Intent.ACTION_MAIN).setComponent(app.component), grow(app))) return;
                 opened.remove(app.pkg);   // so that it moves to the end
@@ -3018,7 +2956,7 @@ public class DockActivity extends Activity {
         }
 
         private void showOptions() {
-            if (popup != null || barAt >= 0 || !loaded || locked || Kids.on(prefs)) return;
+            if (popup != null || barAt >= 0 || !loaded || locked) return;
             if (!padOpen) {
                 Popup p = menuOf(slots.get(dockFocus));
                 if (p == null) openTile("Control Center");
@@ -3082,18 +3020,14 @@ public class DockActivity extends Activity {
         }
 
         private void showSettings() {
-            if (Kids.on(prefs)) {
-                askPin("Kids mode", () -> showKids(0));
-                return;
-            }
             wantSide = true;
             visit(section);
         }
 
         // The sidebar, in the order of the Mac; null leaves a gap.
         private final String[] SIDE = {"Wi-Fi", "Bluetooth", "General", "Accessibility", "Appearance", "Desktop & Dock",
-                "Displays", "Menu Bar", "Wallpaper", "Notifications", "Sound", "Focus", "Screen Time", "Kids mode",
-                "Lock Screen", "Privacy & Security", "Shortcuts", "Remote & Keyboard"};
+                "Displays", "Menu Bar", "Wallpaper", "Notifications", "Sound", "Focus", "Lock Screen",
+                "Privacy & Security", "Shortcuts", "Remote & Keyboard"};
         private final List<String> GAPS = Arrays.asList("General", "Notifications", "Lock Screen");
 
         /** Opens the page of one entry of the sidebar. */
@@ -3117,9 +3051,7 @@ public class DockActivity extends Activity {
                 case "General": showGeneral(); break;
                 case "Accessibility": {
                     Popup p = page(name, 0);
-                    p.about = "Make GlassDock easier to see, and turn on its helper.";
-                    p.add("GlassDock helper", () -> leave(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)), '\u203a');
-                    p.value(HomeService.connected ? "On" : "Off");
+                    p.about = "Make GlassDock easier to see.";
                     p.group("Motion");
                     flip(p, "Reduce motion", "still", 0, this::relook);
                     p.group("Display");
@@ -3137,8 +3069,6 @@ public class DockActivity extends Activity {
                 case "Displays": {
                     Popup p = page(name, 0);
                     tv(p, "Picture", "Picture");
-                    p.add("Night Shift", () -> showShift(-1), '\u203a');
-                    p.value(Plan.SHIFT.on(getContext()) ? "On" : "Off");
                     show(p);
                     break;
                 }
@@ -3156,15 +3086,6 @@ public class DockActivity extends Activity {
                 case "Sound": showSound(); break;
                 case "Focus": showFocus(0); break;
                 case "Lock Screen": showLockScreen(0); break;
-                case "Screen Time": showScreenTime(0); break;
-                case "Kids mode": {   // what lies behind it needs the PIN
-                    Popup p = page(name, 0);
-                    p.about = "Only the apps you allow, for as long as you allow.";
-                    p.add(Lock.hasPin(prefs) ? "Enter the PIN" : "Choose a PIN", this::openKids, '\u203a');
-                    p.icon("App lock");
-                    show(p);
-                    break;
-                }
                 case "Privacy & Security": {
                     Popup p = page(name, 0);
                     p.add("App lock", this::openLock, '\u203a');
@@ -3212,7 +3133,7 @@ public class DockActivity extends Activity {
             for (String name : new String[]{"Dock position on screen", "Magnification", "Folders in the Dock", "Finder in the Dock",
                     "Recent apps in the Dock", "Animate opening apps", "Desktops", "Widget gallery", "Weather", "Photos",
                     "Widget size", "Placement", "Clock style"}) all.put(name, to("Desktop & Dock", name));
-            for (String name : new String[]{"Language", "Backup", "Sleep timer", "Apps", "TV settings"}) all.put(name, to("General", name));
+            for (String name : new String[]{"Language", "Backup", HOME_APP, "Apps", "TV settings"}) all.put(name, to("General", name));
             all.put("Liquid Glass", () -> showLooks(GLASS_AT));
             all.put("Accent colour", () -> showLooks(ACCENT_AT));
             all.put("Icon style", () -> showLooks(STYLE_AT));
@@ -3223,7 +3144,6 @@ public class DockActivity extends Activity {
             all.put("Add Focus\u2026", this::showNewFocus);
             all.put("Lock now", this::lock);
             all.put("Notification Center widgets", this::showNoticeWidgets);
-            all.put("Night Shift", () -> showShift(-1));
             all.put("Screen saver", () -> showSaver(0));
             all.put("App lock", to("Privacy & Security", "App lock"));
             all.put("Remote shortcuts", () -> showKeys(0));
@@ -3245,6 +3165,7 @@ public class DockActivity extends Activity {
                 {"Storage and reset", Settings.ACTION_INTERNAL_STORAGE_SETTINGS},
                 {"Keyboard", Settings.ACTION_INPUT_METHOD_SETTINGS}, {"Language", Settings.ACTION_LOCALE_SETTINGS},
                 {"Date and time", Settings.ACTION_DATE_SETTINGS},
+                {"Screen saver settings", Settings.ACTION_DREAM_SETTINGS},
                 {"Accessibility", Settings.ACTION_ACCESSIBILITY_SETTINGS},
                 {"Security", Settings.ACTION_SECURITY_SETTINGS},
                 {"System update", "android.settings.SYSTEM_UPDATE_SETTINGS"},
@@ -3275,9 +3196,8 @@ public class DockActivity extends Activity {
             tv(p, "Storage and reset", "Storage and reset");
             p.group(null);
             p.add("Apps", this::showOpen, '\u203a');
-            p.add("Sleep timer", () -> showSleep(-1), '\u203a');
-            int left = HomeService.sleepLeft();
-            p.value(left == 0 ? "Off" : left + " minutes");
+            p.add(HOME_APP, this::chooseHome, '\u203a');
+            p.value(isHome() ? "On" : "Off");
             p.group(null);
             tv(p, "Date and time", "Date and time");
             p.add("Language", this::showLanguages, '\u203a');
@@ -3287,6 +3207,36 @@ public class DockActivity extends Activity {
             tv(p, "Device details", "Device details");
             p.add("TV settings", () -> leave(new Intent(Settings.ACTION_SETTINGS)), '\u203a');
             show(p);
+        }
+
+        private static final String HOME_APP = "Use as home screen";
+
+        private boolean isHome() {
+            if (Build.VERSION.SDK_INT >= 29) {
+                RoleManager roles = getSystemService(RoleManager.class);
+                if (roles != null && roles.isRoleAvailable(RoleManager.ROLE_HOME)) return roles.isRoleHeld(RoleManager.ROLE_HOME);
+            }
+            ResolveInfo r = getPackageManager().resolveActivity(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME),
+                    PackageManager.MATCH_DEFAULT_ONLY);
+            return r != null && r.activityInfo.packageName.equals(getPackageName());
+        }
+
+        /** Android itself asks which home screen the Home button opens. Some TVs keep that to themselves. */
+        private void chooseHome() {
+            dismiss();
+            try {
+                if (Build.VERSION.SDK_INT >= 29 && !isHome()) {
+                    RoleManager roles = getSystemService(RoleManager.class);
+                    if (roles != null && roles.isRoleAvailable(RoleManager.ROLE_HOME)) {
+                        // The question is shown only to an app that waits for the answer.
+                        startActivityForResult(roles.createRequestRoleIntent(RoleManager.ROLE_HOME), 1);
+                        return;
+                    }
+                }
+                startActivity(new Intent(Settings.ACTION_HOME_SETTINGS));
+            } catch (RuntimeException missing) {
+                notice("This TV has no page for it", "It does not let you choose another home screen.");
+            }
         }
 
         private void showSound() {
@@ -3531,7 +3481,7 @@ public class DockActivity extends Activity {
             grabbed = false;
             int to = popup.pane.move(popup.focus, dx, dy);
             if (to >= 0) popup.focus = to;
-            else if (!Kids.on(prefs)) inSide = true;
+            else inSide = true;
         }
 
         private void enterPane() {
@@ -3604,16 +3554,13 @@ public class DockActivity extends Activity {
         }
 
         private boolean drawSide(Canvas c, float x, float y, float a, float k) {
-            boolean kids = Kids.on(prefs);
-            boolean search = inSide && sideAt < 0 && !kids;
+            boolean search = inSide && sideAt < 0;
             float left = x + 20, right = x + SIDE_W - 20;
-            if (!kids) {
-                paint.setColor(fade(search ? Look.accent : dark ? 0x2EFFFFFF : 0x1A000000, a));
-                c.drawRoundRect(left, y + 106, right, y + 160, 27, 27, paint);
-                int ink = fade(search ? Look.ink : fgDim, a);
-                Glyphs.symbol(c, "Search", left + 14, y + 117, 32, ink);
-                label(c, "Search", left + 56, y + 142, 26, regular, ink, Paint.Align.LEFT);
-            }
+            paint.setColor(fade(search ? Look.accent : dark ? 0x2EFFFFFF : 0x1A000000, a));
+            c.drawRoundRect(left, y + 106, right, y + 160, 27, 27, paint);
+            int ink = fade(search ? Look.ink : fgDim, a);
+            Glyphs.symbol(c, "Search", left + 14, y + 117, 32, ink);
+            label(c, "Search", left + 56, y + 142, 26, regular, ink, Paint.Align.LEFT);
             float top = y + 176, room = WIN_H - 176 - 18, total = SIDE.length * SIDE_ROW + GAPS.size() * 26;
             float at = Math.max(0, sideAt) * SIDE_ROW;
             for (int i = 0; i <= sideAt; i++) if (GAPS.contains(SIDE[i])) at += 26;
@@ -3623,8 +3570,7 @@ public class DockActivity extends Activity {
             c.clipRect(x, top, x + SIDE_W, top + room);
             float row = top - sideScroll;
             for (int i = 0; i < SIDE.length; i++) {
-                if (kids && !SIDE[i].equals("Kids mode")) continue;
-                if (GAPS.contains(SIDE[i]) && !kids) row += 26;
+                if (GAPS.contains(SIDE[i])) row += 26;
                 if (row > top - SIDE_ROW && row < top + room) {
                     boolean on = i == sideAt, lit = on && inSide;
                     if (on) {
@@ -3938,20 +3884,7 @@ public class DockActivity extends Activity {
             }
         }
 
-        /** Night Shift: on by hand for a while, or every day between two hours. */
-        private void showShift(int focus) {
-            Plan plan = Plan.SHIFT;
-            int picked = plan.picked(getContext());
-            section = "Displays";
-            Popup p = panel("Night Shift", focus < 0 ? picked : focus, to(section, "Night Shift"));
-            times(p, plan, pick -> {
-                if (setPlan(plan, pick)) showShift(pick);
-            }, () -> showShift(4));
-            slide(p, "Warmth", "shift_warmth", 1, "Less", "More", HomeService::shift);
-            show(p);
-        }
-
-        /** The first five entries of Night Shift and of every Focus mode. */
+        /** The first five entries of every Focus mode. */
         private void times(Popup p, Plan plan, java.util.function.IntConsumer pick, Runnable back) {
             int picked = plan.picked(getContext());
             p.add("Off", () -> pick.accept(0), plan.on(getContext()) ? ' ' : '\u2713');
@@ -4013,7 +3946,6 @@ public class DockActivity extends Activity {
             if (list.size() >= Focus.MAX) return;
             Focus f = new Focus(Focus.free(list), name, kind);
             if (name.equals("Movie") || name.equals("Sleep")) f.look = Logic.DARK;
-            f.shift = name.equals("Sleep");
             list.add(f);
             Focus.save(getContext(), list);
             showMode(f.id, 0, list.size() - 1);
@@ -4061,17 +3993,13 @@ public class DockActivity extends Activity {
                 showMode(id, 7, at);
             }), 'v');
             p.value(desks[desk]);
-            p.add("Night Shift", () -> {
-                changeFocus(id, x -> x.shift = !x.shift);
-                showMode(id, 8, at);
-            }, f.shift ? '1' : '0');
             if (id != 1) {
                 p.group(null);
                 p.add("Rename", () -> {
                     dismiss();
                     new MacAlert(getContext(), dark, f.name, "Give the Focus a name.").icon(f.icon()).askText("Name", "Done", s -> {
                         if (!s.trim().isEmpty()) changeFocus(id, x -> x.name = s.trim().length() > 30 ? s.trim().substring(0, 30) : s.trim());
-                        showMode(id, 9, at);
+                        showMode(id, 8, at);
                     });
                 });
                 p.add("Remove", () -> {
@@ -4089,8 +4017,8 @@ public class DockActivity extends Activity {
         private void showAllowed(int id, int focus, int from) {
             Focus f = Focus.find(Focus.all(getContext()), id);
             Popup p = panel("Allowed notifications", focus, () -> showMode(id, 5, from));
-            for (int i = 0; i < whole.size(); i++) {
-                App a = whole.get(i);
+            for (int i = 0; i < all.size(); i++) {
+                App a = all.get(i);
                 int at = i;
                 p.add(a.label, () -> {
                     changeFocus(id, x -> {
@@ -4113,16 +4041,11 @@ public class DockActivity extends Activity {
         private void endFocus() {
             int look = prefs.getInt("focus_was_look", -1), space = prefs.getInt("focus_was_space", 0);
             int looks = prefs.getInt("focus_look", -1), there = prefs.getInt("focus_space", 0);
-            boolean shift = prefs.getInt("focus_was_shift", 0) == 1;
-            prefs.edit().putInt("focus_on", 0).remove("focus_was_look").remove("focus_was_space").remove("focus_was_shift")
+            prefs.edit().putInt("focus_on", 0).remove("focus_was_look").remove("focus_was_space")
                     .remove("focus_look").remove("focus_space").apply();
             focusNow = null;
             if (look >= 0 && prefs.getInt(KEY_LOOK, 0) == looks) setLook(look);
             if (space > 0 && prefs.getInt("space", 1) == there && Spaces.at(spaces, space) >= 0) openSpace(space, -1);
-            if (shift) {
-                Plan.SHIFT.stop(getContext());
-                HomeService.shift();
-            }
         }
 
         /** Notices when a Focus begins or ends, by hand or by its hours. */
@@ -4140,30 +4063,9 @@ public class DockActivity extends Activity {
                     prefs.edit().putInt("focus_was_space", prefs.getInt("space", 1)).putInt("focus_space", f.space).apply();
                     openSpace(f.space, 1);
                 }
-                if (f != null && f.shift && HomeService.connected && !Plan.SHIFT.on(getContext())) {
-                    prefs.edit().putInt("focus_was_shift", 1).apply();
-                    Plan.SHIFT.start(getContext(), 1);
-                    HomeService.shift();
-                }
             }
             focusNow = f;
             invalidate();
-        }
-
-        /** Switches a plan; 0 is off. Tells whether it can work here. */
-        private boolean setPlan(Plan plan, int pick) {
-            if (pick == 0) plan.stop(getContext());
-            else if (plan == Plan.SHIFT && !HomeService.connected) return needHelper();
-            else plan.start(getContext(), pick);
-            if (plan == Plan.SHIFT) HomeService.shift();
-            invalidate();
-            return true;
-        }
-
-        private boolean needHelper() {
-            dismiss();
-            notice("Night Shift needs the helper", "Turn on GlassDock Home button in Accessibility.");
-            return false;
         }
 
         private void showHours(Plan plan, int focus, Runnable back) {
@@ -4177,7 +4079,6 @@ public class DockActivity extends Activity {
                 int at = i + 1, now = plan.hour(getContext(), start);
                 p.add(start ? "From" : "To", () -> drop(hours, now, hour -> {
                     plan.hour(getContext(), start, hour);
-                    if (plan == Plan.SHIFT) HomeService.shift();
                     checkFocus();
                     showHours(plan, at, back);
                 }), 'v');
@@ -4187,12 +4088,7 @@ public class DockActivity extends Activity {
         }
 
         private void daily(Plan plan, boolean on, Runnable back) {
-            if (on && plan == Plan.SHIFT && !HomeService.connected) {
-                needHelper();
-                return;
-            }
             plan.daily(getContext(), on);
-            if (plan == Plan.SHIFT) HomeService.shift();
             checkFocus();
             showHours(plan, 0, back);
         }
@@ -4212,10 +4108,8 @@ public class DockActivity extends Activity {
 
             @Override
             public void toggle(String name) {
-                if (name.equals("Focus")) {
-                    Focus.toggle(getContext());
-                    checkFocus();
-                } else setPlan(Plan.SHIFT, Plan.SHIFT.on(getContext()) ? 0 : 1);
+                Focus.toggle(getContext());
+                checkFocus();
             }
 
             @Override
@@ -4238,11 +4132,6 @@ public class DockActivity extends Activity {
             dismiss();
             closeBar();
             wake();
-            if (Kids.on(prefs) && !Arrays.asList("Recent apps", "Screen saver", "Search", "All apps", "Sleep", "Next desktop",
-                    "Time is up", "Lock Screen").contains(name)) {
-                showSettings();   // which asks for the PIN
-                return;
-            }
             if (name.startsWith("page ")) {
                 visitTile(name.substring(5));
                 return;
@@ -4252,8 +4141,8 @@ public class DockActivity extends Activity {
                 case "Finder": withMedia(this::showFinder); break;
                 case "Send from phone": openPhone(null); break;
                 case "Quick Note": quickNote(); break;
-                case "Play or pause": case "Next track": case "Mute": case "Night Shift on or off": case "Focus on or off": case "Light or dark":
-                    if (!Quick.run(getContext(), name)) notice("Night Shift needs the helper", "Turn on GlassDock Home button in Accessibility.");
+                case "Play or pause": case "Next track": case "Mute": case "Focus on or off": case "Light or dark":
+                    Quick.run(getContext(), name);
                     changed();
                     break;
                 case "Lock Screen": lock(); break;
@@ -4262,10 +4151,6 @@ public class DockActivity extends Activity {
                 case "Search": askSearch(); break;
                 case "All apps": padOpen = true; break;
                 case "Next desktop": goSpace(1, true); break;
-                case "Sleep":
-                    if (!HomeService.sleepNow()) notice("Sleep timer needs the helper", "Turn on GlassDock Home button in Accessibility.");
-                    break;
-                case "Time is up": notice("Time is up", "Ask a grown-up for more time."); break;
                 case "Control Center": new ControlCenter(getContext(), host, () -> frosted).show(); break;
                 case "Recent apps": {
                     forgetStopped();
@@ -4285,9 +4170,6 @@ public class DockActivity extends Activity {
                 case "Screen saver": open(Saver.start(getContext())); break;
                 case "Wi-Fi": open(new Intent(Settings.ACTION_WIFI_SETTINGS)); break;
                 case "Bluetooth": openBluetooth(); break;
-                case "No helper":
-                    notice("Sleep timer needs the helper", "Turn on GlassDock Home button in Accessibility.");
-                    break;
             }
         }
 
@@ -4308,13 +4190,10 @@ public class DockActivity extends Activity {
         private void visitTile(String tile) {
             switch (tile) {
                 case "Dark": showLooks(-1); break;
-                case "Night Shift": showShift(-1); break;
-                case "Sleep timer": showSleep(-1); break;
                 case "Screen saver": showSaver(0); break;
                 case "Now Playing": showNotices(); break;
                 case "Recent apps": showOpen(); break;
                 case "Mission Control": case "Next desktop": showSpaces(-1); break;
-                case "Sleep": showLockScreen(0); break;
                 case "All apps": case "Finder": case "Send from phone": showDesk(0); break;
                 case "Settings": showSettings(); break;
                 case "Inputs": case "Search": visit("Menu Bar"); break;
@@ -4456,46 +4335,27 @@ public class DockActivity extends Activity {
             open(to);
         }
 
-        private void showSleep(int focus) {
-            int left = HomeService.sleepLeft();
-            section = "General";
-            Popup p = panel(left == 0 ? "Sleep timer" : "TV turns off in " + left + " min", Math.max(0, focus),
-                    to(section, "Sleep timer"));
-            int[] choices = {0, 15, 30, 60, 90};
-            for (int i = 0; i < choices.length; i++) {
-                int minutes = choices[i], at = i;
-                p.add(minutes == 0 ? "Off" : minutes + " minutes", () -> {
-                    if (HomeService.sleepAfter(minutes)) showSleep(at);
-                    else {
-                        dismiss();
-                        notice("Sleep timer needs the helper", "Turn on GlassDock Home button in Accessibility.");
-                    }
-                }, minutes == 0 && left == 0 ? '\u2713' : ' ');
-                if (minutes > 0) p.icon("Sleep timer");
-            }
-            show(p);
-        }
-
         private void showSaver(int focus) {
             section = "Wallpaper";
             Popup p = panel("Screen saver", focus, to(section, "Screen saver"));
-            boolean ours = Saver.ours(getContext());
             for (int i = 0; i < Savers.NAMES.length; i++) {
                 int style = i;
                 Runnable set = () -> {
                     prefs.edit().putInt("saver_style", style).apply();
-                    setSaver(true, style);
+                    showSaver(style);
                 };
                 p.add(Savers.NAMES[i], i == Savers.PHOTOS ? () -> slides(set) : i == Savers.VIDEOS ? () -> films(set) : set,
-                        ours && i == Savers.style(getContext()) ? '\u2713' : ' ');
+                        i == Savers.style(getContext()) ? '\u2713' : ' ');
             }
-            p.add("The TV's own", () -> setSaver(false, Savers.NAMES.length), ours ? ' ' : '\u2713');
             p.group(null);
-            if (ours) p.add("Start now", () -> leave(Saver.start(getContext())));
-            if (ours && Savers.style(getContext()) == Savers.PHOTOS) {
-                p.add("Pictures from", () -> showSource(() -> showSaver(Savers.NAMES.length + 2)), '\u203a');
+            p.add("Start now", () -> leave(Saver.start(getContext())));
+            // Only the owner can tell the TV to start it by itself.
+            tv(p, "Screen saver settings", "Screen saver settings");
+            int more = p.labels.size();
+            if (Savers.style(getContext()) == Savers.PHOTOS) {
+                p.add("Pictures from", () -> showSource(() -> showSaver(more)), '\u203a');
             }
-            if (ours && Savers.style(getContext()) == Savers.VIDEOS) {
+            if (Savers.style(getContext()) == Savers.VIDEOS) {
                 p.add("Choose a video in Finder", () -> openTile("Finder"), '\u203a');
                 p.icon("Videos");
                 if (!prefs.getString("saver_video", "").isEmpty()) p.add("Use the videos folder", () -> {
@@ -4510,14 +4370,6 @@ public class DockActivity extends Activity {
         private void films(Runnable then) {
             if (Media.films(getContext()).isEmpty()) notice("No video yet", "Open Finder, hold OK on a video and use it as screen saver.");
             else then.run();
-        }
-
-        private void setSaver(boolean ours, int at) {
-            if (Saver.use(getContext(), ours)) showSaver(at);
-            else {
-                dismiss();
-                notice("The TV did not allow it", "Run the install script once more to permit it.");
-            }
         }
 
         private void showLanguages() {
@@ -5079,8 +4931,7 @@ public class DockActivity extends Activity {
             p.add("Quick Look", () -> new QuickLook(getContext(), Collections.singletonList(item), 0, seen -> finderAgain()).show());
             if (item.video) p.add("Use as screen saver", () -> {
                 prefs.edit().putString("saver_video", item.uri.toString()).putInt("saver_style", Savers.VIDEOS).apply();
-                if (Saver.use(getContext(), true)) notice("Screen saver", item.name);
-                else notice("The TV did not allow it", "Run the install script once more to permit it.");
+                showSaver(Savers.VIDEOS);
             });
             else p.add("Set as wallpaper", () -> pick(item.uri));
             Intent view = new Intent(Intent.ACTION_VIEW).setDataAndType(item.uri, item.video ? "video/*" : "image/*")
@@ -5255,13 +5106,13 @@ public class DockActivity extends Activity {
 
         // ---- buttons of the remote ----------------------------------------------------------------------------
 
-        private final String[] KEYS = {"key_home2", "key_hold", "key_back", "key_play", "key_red", "key_green", "key_yellow", "key_blue",
+        private final String[] KEYS = {"key_back", "key_play", "key_red", "key_green", "key_yellow", "key_blue",
                 "key_red_hold", "key_green_hold", "key_yellow_hold", "key_blue_hold"},
-                KEY_NAMES = {"Home twice", "Hold Home", "Hold Back", "Play button", "Red button", "Green button", "Yellow button", "Blue button",
+                KEY_NAMES = {"Hold Back", "Play button", "Red button", "Green button", "Yellow button", "Blue button",
                         "Hold red", "Hold green", "Hold yellow", "Hold blue"},
                 DOES = {"Recent apps", "Control Center", "Notifications", "Search", "All apps", "Settings", "Screen saver",
-                        "Sleep", "Next desktop", "Mission Control", "Finder", "Lock Screen", "Send from phone", "Quick Note", "Inputs",
-                        "Play or pause", "Next track", "Mute", "Night Shift on or off", "Focus on or off", "Light or dark"};
+                        "Next desktop", "Mission Control", "Finder", "Lock Screen", "Send from phone", "Quick Note", "Inputs",
+                        "Play or pause", "Next track", "Mute", "Focus on or off", "Light or dark"};
 
         private Runnable holding;   // what follows if the button stays down
         private String waiting;     // what the button does when it is let go before that
@@ -5289,7 +5140,7 @@ public class DockActivity extends Activity {
             waiting = null;
         }
 
-        /** Look, Focus or Night Shift were changed by a button. */
+        /** Look or Focus were changed by a button. */
         void changed() {
             applyLook();
             loadWallpaper();
@@ -5299,7 +5150,7 @@ public class DockActivity extends Activity {
 
         /** What a button does: a name out of DOES, an app, a shortcut, or nothing. */
         private String does(String key) {
-            return prefs.getString(key, key.equals("key_home2") ? "Recent apps" : key.equals("key_hold") ? "Control Center" : "");
+            return prefs.getString(key, "");
         }
 
         void press(String key) {
@@ -5308,7 +5159,7 @@ public class DockActivity extends Activity {
             if (what.startsWith("app=")) {
                 for (App a : all) if (a.pkg.equals(what.substring(4))) launch(a);
             } else if (what.startsWith("shortcut=")) {
-                Shortcut s = Kids.on(prefs) ? null : byId(what);
+                Shortcut s = byId(what);
                 if (s != null) run(s);
             } else if (Arrays.asList(DOES).contains(what)) openTile(what);
         }
@@ -5332,8 +5183,6 @@ public class DockActivity extends Activity {
             Popup p = panel("Remote shortcuts", focus, to(section, "Remote shortcuts"));
             for (int i = 0; i < KEYS.length; i++) {
                 int at = i;
-                if (i == 4) p.group("On the home screen");
-                if (i == 8) p.group("In every app");
                 p.add(KEY_NAMES[i], () -> showKey(at), '\u203a');
                 p.value(doesName(does(KEYS[i])));
             }
@@ -5398,9 +5247,9 @@ public class DockActivity extends Activity {
 
         private void showNewShortcut() {
             Popup p = panel("New shortcut", 0, () -> showShortcuts(shortcuts().size()));
-            p.add("Movie night", () -> addShortcut("Movie night", "focus1", "shift1", "dark"));
-            p.add("Good night", () -> addShortcut("Good night", "focus1", "shift1", "sleep=30"));
-            p.add("Good morning", () -> addShortcut("Good morning", "focus0", "shift0", "auto"));
+            p.add("Movie night", () -> addShortcut("Movie night", "focus1", "dark"));
+            p.add("Good night", () -> addShortcut("Good night", "focus1", "dark", "saver"));
+            p.add("Good morning", () -> addShortcut("Good morning", "focus0", "auto"));
             p.add("Start empty", () -> {
                 dismiss();
                 new MacAlert(getContext(), dark, "New shortcut", "One press, several actions.").icon("Shortcuts")
@@ -5485,7 +5334,6 @@ public class DockActivity extends Activity {
             if (plain >= 0) return Text.t(Shortcut.NAMES[plain]);
             String value = Shortcut.value(step);
             if (step.startsWith("volume=")) return Text.t("Volume " + value + "%");
-            if (step.startsWith("sleep=")) return Text.t("Turn off after " + value + " minutes");
             if (step.startsWith("space=")) {
                 int at = Spaces.at(spaces, Integer.parseInt(value));
                 return at < 0 ? Text.t("Removed desktop") : Text.t(nameOf(spaces.get(at)));
@@ -5500,13 +5348,13 @@ public class DockActivity extends Activity {
 
         private Object stepIcon(String step) {
             int plain = Arrays.asList(Shortcut.PLAIN).indexOf(step);
-            if (plain >= 0) return plain < 2 ? "Focus" : plain < 4 ? "Night Shift" : Shortcut.NAMES[plain];
+            if (plain >= 0) return plain < 2 ? "Focus" : Shortcut.NAMES[plain];
             if (step.startsWith("app=")) return known.get(Shortcut.value(step));
             if (step.startsWith("focus=")) {
                 Focus f = Focus.find(Focus.all(getContext()), Integer.parseInt(Shortcut.value(step)));
                 return f == null ? "Focus" : f.icon();
             }
-            return step.startsWith("volume=") ? "Sound" : step.startsWith("sleep=") ? "Sleep timer" : "Desktops";
+            return step.startsWith("volume=") ? "Sound" : "Desktops";
         }
 
         private void showSteps(int id) {
@@ -5514,7 +5362,6 @@ public class DockActivity extends Activity {
             List<String> steps = new ArrayList<>(Arrays.asList(Shortcut.PLAIN));
             for (Focus f : Focus.all(getContext())) if (f.id != 1) steps.add("focus=" + f.id);
             for (int v : new int[]{0, 5, 10, 15, 20, 30, 40, 50}) steps.add("volume=" + v);
-            for (int m : new int[]{15, 30, 60, 90}) steps.add("sleep=" + m);
             if (spaces.size() > 1) for (Spaces.Space s : spaces) steps.add("space=" + s.id);
             for (App a : all) steps.add("app=" + a.pkg);
             for (String step : steps) {
@@ -5527,7 +5374,7 @@ public class DockActivity extends Activity {
             show(p);
         }
 
-        /** Runs the steps in order. An app, the screen saver or switching off leave the home screen, so they come last. */
+        /** Runs the steps in order. An app or the screen saver leaves the home screen, so it comes last. */
         private void run(Shortcut s) {
             Runnable last = null;
             for (String step : s.steps) {
@@ -5539,14 +5386,10 @@ public class DockActivity extends Activity {
                 } else if (step.startsWith("focus=")) {
                     if (Focus.find(Focus.all(getContext()), Integer.parseInt(value)) != null) setFocus(Integer.parseInt(value), 1);
                 }
-                else if (step.equals("shift1") || step.equals("shift0")) setPlan(Plan.SHIFT, step.equals("shift1") ? 1 : 0);
                 else if (step.equals("light") || step.equals("dark") || step.equals("auto")) {
                     setLook(step.equals("light") ? Logic.LIGHT : step.equals("dark") ? Logic.DARK : Logic.AUTO);
                 } else if (step.equals("saver")) last = () -> openTile("Screen saver");
-                else if (step.equals("off")) last = () -> openTile("Sleep");
-                else if (step.startsWith("sleep=")) {
-                    if (!HomeService.sleepAfter(Integer.parseInt(value))) openTile("No helper");
-                } else if (step.startsWith("space=")) {
+                else if (step.startsWith("space=")) {
                     int to = Integer.parseInt(value);
                     if (Spaces.at(spaces, to) >= 0) openSpace(to, 1);
                 } else if (step.startsWith("app=")) {
@@ -5564,96 +5407,6 @@ public class DockActivity extends Activity {
             if (last != null) last.run();
             else notice(s.name, "Done");
             invalidate();
-        }
-
-        // ---- screen time and kids mode ------------------------------------------------------------------------
-
-        private void showScreenTime(int focus) {
-            boolean on = Usage.on(getContext());
-            Popup p = page("Screen Time", on ? focus : 0);
-            p.add("Screen Time", () -> {
-                if (!on && !HomeService.connected) {
-                    dismiss();
-                    notice("Screen Time needs the helper", "Turn on GlassDock Home button in Accessibility.");
-                    return;
-                }
-                prefs.edit().putInt("screen_time", on ? 0 : 1).apply();
-                showScreenTime(0);
-                if (!on) notice("Screen Time is on", "It counts from now on, and stays on this TV.");
-            }, on ? '1' : '0');
-            if (on) p.add("Show Screen Time", () -> {
-                dismiss();
-                new ScreenTime(getContext(), dark, () -> frosted, known::get).show();
-            }, '\u203a');
-            p.group(null);
-            if (!Usage.prefs(getContext()).getAll().isEmpty()) p.add("Delete the history", () -> {
-                Usage.prefs(getContext()).edit().clear().apply();
-                showScreenTime(0);
-                notice("Screen Time", "The history is empty now.");
-            }, '!');
-            show(p);
-        }
-
-        private void openKids() {
-            if (Lock.hasPin(prefs)) askPin("Kids mode", () -> showKids(0));
-            else newPin("Kids mode", () -> showKids(0));
-        }
-
-        /** Reached only with the PIN. */
-        private void showKids(int focus) {
-            boolean on = Kids.on(prefs);
-            Popup p = page("Kids mode", focus);
-            if (on) p.back = null;
-            p.add(on ? "Turn off Kids mode" : "Turn on Kids mode", () -> {
-                boolean none = true;
-                for (App a : whole) none &= !Kids.allowed(prefs, a.pkg);
-                if (!on && none) {
-                    notice("Choose the apps first", "Kids mode shows only those.");
-                    showKids(1);
-                    return;
-                }
-                prefs.edit().putInt("kids", on ? 0 : 1).apply();
-                closeAll();
-                dockFocus = 0;
-                opened.clear();
-                loadApps();
-                if (on) notice("Kids mode is off", "All apps are back.");
-                else notice("Kids mode is on", "To leave it, open Settings and enter the PIN.");
-            });
-            if (on && Kids.left(prefs) != Integer.MAX_VALUE) {
-                p.add("15 more minutes", () -> moreTime(15));
-                p.add("1 more hour", () -> moreTime(60));
-            }
-            p.group(null);
-            p.add("Allowed apps", () -> showKidsApps(0), '\u203a');
-            int limit = p.labels.size();
-            choice(p, "Daily limit", "kids_limit", 0, Kids.NAMES, () -> {
-                if (!HomeService.connected) notice("The limit needs the helper", "Turn on GlassDock Home button in Accessibility.");
-            }, () -> showKids(limit));
-            show(p);
-        }
-
-        private void moreTime(int minutes) {
-            Kids.more(prefs, minutes);
-            dismiss();
-            notice("More time", Usage.length(Kids.left(prefs)));
-        }
-
-        private void showKidsApps(int focus) {
-            Popup p = panel("Allowed apps", focus, () -> showKids(1));
-            for (int i = 0; i < whole.size(); i++) {
-                App a = whole.get(i);
-                int at = i;
-                p.add(a.label, () -> {
-                    Set<String> apps = Kids.apps(prefs);
-                    if (!apps.remove(a.pkg)) apps.add(a.pkg);
-                    prefs.edit().putStringSet("kids_apps", apps).apply();
-                    if (Kids.on(prefs)) loadApps();
-                    showKidsApps(at);
-                }, Kids.allowed(prefs, a.pkg) ? '1' : '0');
-                p.icon(a);
-            }
-            show(p);
         }
 
         // ---- backup -------------------------------------------------------------------------------------------
@@ -5727,7 +5480,6 @@ public class DockActivity extends Activity {
             Object space = saved.get("space");
             if (space == null || Spaces.at(after, (Integer) space) < 0) e.putInt("space", after.get(0).id);
             e.commit();
-            HomeService.shift();
             recreate();
         }
 
@@ -5779,10 +5531,6 @@ public class DockActivity extends Activity {
         }
 
         private void showInputs() {
-            if (Kids.on(prefs)) {
-                showSettings();
-                return;
-            }
             Popup p = new Popup("Inputs");
             TvInputManager tim = getSystemService(TvInputManager.class);
             if (tim != null) {

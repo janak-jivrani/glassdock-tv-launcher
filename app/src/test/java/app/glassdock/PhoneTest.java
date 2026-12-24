@@ -188,7 +188,7 @@ public class PhoneTest {
 
     @Test public void theButtonsKeepWorking() throws IOException {
         for (String q : Quick.ALL) assertTrue(q, Glyphs.has(q));
-        for (String key : new String[]{"key_red_hold", "key_back", "key_play", "key_home2", "photos_from"}) assertTrue(key, Backup.covers(key));
+        for (String key : new String[]{"key_red_hold", "key_back", "key_play", "photos_from"}) assertTrue(key, Backup.covers(key));
         assertFalse(Backup.covers("key_home2_hold"));
         assertEquals("key_blue", Logic.colour(186));
         assertNull(Logic.colour(4));

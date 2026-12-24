@@ -9,7 +9,7 @@ import java.util.Set;
 import java.util.TreeSet;
 
 /**
- * The Focus modes. Each has its own hours and may bring its own look, desktop and Night Shift; notifications of the
+ * The Focus modes. Each has its own hours and may bring its own look and desktop; notifications of the
  * chosen apps still show a banner. Saved as {@code id:hexname:kind:look:space:shift:app+app,...}. The first one, Do Not
  * Disturb, is always there.
  */
@@ -22,7 +22,7 @@ final class Focus {
     final int id;
     String name;
     int kind, look = SAME, space;   // look: as in Logic, or SAME; space: the number of a desktop, or 0
-    boolean shift;
+    boolean shift;   // Night Shift of the full version; kept so that its backups can be read and written unchanged
     final Set<String> apps = new TreeSet<>();
 
     Focus(int id, String name, int kind) {

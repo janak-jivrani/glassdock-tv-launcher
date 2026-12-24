@@ -63,35 +63,6 @@ public class LogicTest {
         }
     }
 
-    @Test public void onlyOtherHomeScreensAreReplaced() {
-        List<String> homes = Collections.singletonList("com.stock/com.stock.Home");
-        assertTrue(Logic.replaces("com.stock", "com.stock.Home", homes));
-        assertFalse(Logic.replaces("com.stock", "com.stock.Search", homes));
-        assertFalse(Logic.replaces(null, "x", homes));
-        assertTrue(Logic.replaceable("com.google.android.apps.tv.launcherx", "app.glassdock"));
-        assertFalse(Logic.replaceable("app.glassdock", "app.glassdock"));
-        assertFalse(Logic.replaceable("com.google.android.tungsten.setupwraith", "app.glassdock"));
-        assertFalse(Logic.replaceable("com.android.tv.settings", "app.glassdock"));
-    }
-
-    @Test public void helperListKeepsOtherServices() {
-        assertEquals("me", Logic.enable(null, "me"));
-        assertEquals("me", Logic.enable("null", "me"));
-        assertEquals("x:y:me", Logic.enable("x:me:y", "me"));
-        assertEquals("x:y", Logic.disable("x:me:y", "me"));
-    }
-
-    @Test public void brakeStopsALoopAndRecovers() {
-        Logic.Brake b = new Logic.Brake();
-        long t = 100_000;
-        for (int i = 0; i < 5; i++) assertTrue(b.allow(t + i * 100));
-        assertFalse(b.allow(t + 500));
-        assertFalse(b.allow(t + 9_000));
-        assertTrue(b.allow(t + 10_600));
-        Logic.Brake calm = new Logic.Brake();
-        for (int i = 0; i < 50; i++) assertTrue(calm.allow(t + i * 1000L));
-    }
-
     @Test public void moonMatchesKnownDates() {
         assertEquals("New moon", Logic.moonName(Logic.moonAge(1735597620000L)));    // 30 Dec 2024 22:27 UTC
         assertEquals("Full moon", Logic.moonName(Logic.moonAge(1736807220000L)));   // 13 Jan 2025 22:27 UTC

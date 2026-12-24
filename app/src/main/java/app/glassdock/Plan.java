@@ -6,9 +6,8 @@ import android.text.format.DateFormat;
 
 import java.util.Calendar;
 
-/** Something that is on for a while, by hand or every day between two hours: the Focus modes and Night Shift. */
+/** Something that is on for a while, by hand or every day between two hours: the Focus modes. */
 final class Plan {
-    static final Plan SHIFT = new Plan("shift", 20, 7);
     static final long ALWAYS = Long.MAX_VALUE;
 
     private final String key;

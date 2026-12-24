@@ -1,5 +1,3 @@
 <resources>
     <string name="app_name">GlassDock</string>
-    <string name="helper_name">GlassDock Home button</string>
-    <string name="helper_description">Opens GlassDock when you press Home or when the TV\'s own home screen appears. It sees which app opens and the remote\'s Home key; Screen Time and Kids mode use this to count time, on this TV only. It never reads what is on the screen and sends nothing anywhere.</string>
 </resources>

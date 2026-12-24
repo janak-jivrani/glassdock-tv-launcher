@@ -12,7 +12,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/** Stacks, desktops, backups, shortcuts, Screen Time, Kids mode and the weather. */
+/** Stacks, desktops, backups, shortcuts and the weather. */
 public class FeaturesTest {
     private static final String STACK = "stack:clock;city:Asia/Kolkata;note:4869";
 
@@ -118,28 +118,6 @@ public class FeaturesTest {
         assertEquals(1, Shortcut.parse("1:41:,1:42:").size());
         assertEquals(Shortcut.PLAIN.length, Shortcut.NAMES.length);
         for (String step : Shortcut.PLAIN) assertTrue(Shortcut.valid(step));
-    }
-
-    @Test public void screenTimeAddsUp() {
-        Map<String, Integer> day = Usage.parse("a.b=60,c=30,a.b=5,junk,=4,d=x");
-        assertEquals(95, Usage.sum(day));
-        assertEquals(day, Usage.parse(Usage.format(day)));
-        assertEquals("0 min", Usage.length(0));
-        assertEquals("Less than 1 min", Usage.length(59));
-        assertEquals("59 min", Usage.length(3599));
-        assertEquals("1 h", Usage.length(3600));
-        assertEquals("2 h 5 min", Usage.length(7530));
-        Calendar first = new GregorianCalendar(2027, Calendar.JANUARY, 1);
-        assertEquals("20270101", Usage.day(first, 0));
-        assertEquals("20261231", Usage.day(first, 1));
-    }
-
-    @Test public void theKidsLimitRunsOut() {
-        assertEquals(Integer.MAX_VALUE, Kids.left(0, 99999, 0));
-        assertEquals(1800, Kids.left(30, 0, 0));
-        assertEquals(0, Kids.left(30, 1900, 0));
-        assertEquals(800, Kids.left(30, 1900, 900));
-        assertEquals(Kids.LIMITS.length, Kids.NAMES.length);
     }
 
     @Test public void weatherIsNamedAndPlacesAreChecked() {

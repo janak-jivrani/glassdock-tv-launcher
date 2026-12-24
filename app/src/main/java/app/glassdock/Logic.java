@@ -106,34 +106,6 @@ final class Logic {
         return Math.min(wish, (side == 0 ? 1880 : 990) / length);
     }
 
-    /** Whether a window belongs to another home screen that GlassDock should replace. */
-    static boolean replaces(String pkg, String cls, Collection<String> homes) {
-        return pkg != null && cls != null && homes.contains(pkg + "/" + cls);
-    }
-
-    /** Setup and settings fallbacks also declare HOME. The TV needs them, so they are left alone. */
-    static boolean replaceable(String pkg, String self) {
-        return !pkg.equals(self) && !pkg.contains("setupwraith") && !pkg.contains("settings")
-                && !pkg.contains("provision");
-    }
-
-    /** Adds the helper to Android's colon-separated list of enabled services, keeping everybody else's. */
-    static String enable(String list, String helper) {
-        String others = disable(list, helper);
-        return others.isEmpty() ? helper : others + ":" + helper;
-    }
-
-    static String disable(String list, String helper) {
-        StringBuilder out = new StringBuilder();
-        if (list == null || list.equals("null")) return "";
-        for (String s : list.split(":")) {
-            if (s.isEmpty() || s.equals(helper)) continue;
-            if (out.length() > 0) out.append(':');
-            out.append(s);
-        }
-        return out.toString();
-    }
-
     /** Age of the moon in days, 0 to 29.53, from a known new moon (6 January 2000, 18:14 UTC). */
     static double moonAge(long millis) {
         double days = (millis - 947182440000L) / 86400000.0, month = 29.530588853;
@@ -237,24 +209,5 @@ final class Logic {
             out |= Math.round(x + (y - x) * t) << shift;
         }
         return out;
-    }
-
-    /** Stops a redirect loop: at most five in three seconds, then ten seconds of peace. */
-    static final class Brake {
-        private final long[] last = new long[5];
-        private int at;
-        private long until;
-
-        boolean allow(long now) {
-            if (now < until) return false;
-            if (last[at] != 0 && now - last[at] < 3000) {
-                until = now + 10000;
-                java.util.Arrays.fill(last, 0);
-                return false;
-            }
-            last[at] = now;
-            at = (at + 1) % last.length;
-            return true;
-        }
     }
 }

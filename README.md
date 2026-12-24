@@ -25,6 +25,9 @@ A glass Dock, System Settings, Mission Control, Control Center, Finder, a Lock S
 
 > 💼 **Need a custom launcher or a TV app?** [Send a project enquiry](https://github.com/janak-jivrani/glassdock-tv-launcher/issues/new?template=1-project-enquiry.yml).
 
+> [!NOTE]
+> **This is the `play-store` branch: the version for Google Play.** It works without an accessibility service and without `WRITE_SECURE_SETTINGS`. For that it has no Night Shift, sleep timer, Kids mode, Screen Time or Home button actions, and it cannot take the Home button back from a TV that insists on its own home screen. The [full version](https://github.com/janak-jivrani/glassdock-tv-launcher/tree/main) on the `main` branch has all of these. Some pictures below still show it.
+
 ## Why GlassDock
 
 Most TV home screens are built around adverts and suggestions. GlassDock shows your apps, your wallpaper and the widgets you picked, and nothing else.
@@ -34,7 +37,7 @@ Most TV home screens are built around adverts and suggestions. GlassDock shows y
 | 🚫 **No ads** | No banners, no sponsored rows, no "recommended for you" |
 | 🔒 **Private by design** | No analytics, no accounts. The internet is used for one thing only: the weather, and only if you add a weather widget. What you send from your phone stays in your home network |
 | 🪶 **Light** | An APK under 1 MB and about 40 MB of memory after a fresh start (up to 90 MB after heavy use), measured on a TV with 1.9 GB |
-| 🏠 **Stays your home screen** | A helper brings you back to GlassDock when the TV's own home screen opens |
+| 🏠 **Your home screen** | Choose it in Settings > General > Use as home screen, on TVs that allow another one |
 | ↩️ **Easy to undo** | It never removes or disables the TV's own home screen |
 
 ## Features
@@ -47,7 +50,7 @@ Most TV home screens are built around adverts and suggestions. GlassDock shows y
 - **Mission Control** shows all desktops side by side. OK goes to one; hold OK to move, rename or remove it.
 - **All apps** in a grid: press Up.
 - **Folders.** Group apps under any name, such as Movies or News.
-- **Recent apps.** Press Home twice: the last app stands large in the middle, the others wait in a slanted pile beside it, as in Stage Manager.
+- **Recent apps.** Open them from the GlassDock menu, Control Center or a button you choose: the last app stands large in the middle, the others wait in a slanted pile beside it, as in Stage Manager.
 - **App lock.** Ask for a PIN before chosen apps. It covers apps opened from GlassDock and keeps small children out. It is no full parental control: other ways into an app, such as the TV's own settings, stay open.
 - **App options.** Hold OK on an app to open it, move it, add it to or remove it from the Dock, see its App info or Play Store page, or uninstall it.
 - **HDMI and other inputs** in the Dock.
@@ -87,23 +90,21 @@ Fill the TV with your own pictures, without a cable, an account or an app on the
 
 The phone and the TV must be on the same network. The page has a new secret address each time and works only while the window is open on the TV. The connection is not encrypted, so use it at home and not on a public Wi-Fi.
 
-### 👨‍👩‍👧 Kids mode, Screen Time and Shortcuts
+### ⚡ Shortcuts
 
-- **Kids mode** shows only the apps you allow, with a daily limit if you want one. Leaving it, or giving more time, needs your PIN. It is no full parental control: the TV's own settings stay reachable with the remote, so that a forgotten PIN never locks you out.
-- **Screen Time** counts how long each app was watched, day by day for a week. It is off at first, and the numbers stay on the TV.
-- **Shortcuts** do several things with one press, for example "Movie night": Focus, Night Shift and the dark look.
-- **Remote shortcuts.** Hot Corners for the remote. Choose what these do: Home twice, Home held, Back held, Play, and each coloured button pressed or held. Open an app, start a shortcut, play or pause, mute, switch Night Shift, Focus or the dark look, make a note, send from the phone and more. Held coloured buttons work in other apps too.
-- **Backup.** Save your whole setup to a file and bring it back later. PINs, locked apps and Kids mode are left out of it.
+- **Shortcuts** do several things with one press, for example "Movie night": Focus and the dark look.
+- **Remote shortcuts.** Hot Corners for the remote. Choose what these do on the home screen: Back held, Play, and each coloured button pressed or held. Open an app, start a shortcut, play or pause, mute, switch Focus or the dark look, make a note, send from the phone and more.
+- **Backup.** Save your whole setup to a file and bring it back later. PINs and locked apps are left out of it.
 
 ### 🎛️ Control Center
 
-Hold **Home**, or hold OK on the Apps, Inputs or Settings icon:
+Hold OK on the Apps, Inputs or Settings icon:
 
-- **Volume slider**, dark mode and sleep timer, without leaving the panel.
+- **Volume slider** and dark mode, without leaving the panel.
 - **Wi-Fi and Bluetooth** show their state and open the TV's page. Android does not let apps switch them.
 - **Now Playing** with cover, pause and skip.
-- **Your own choice.** Edit controls adds, moves and removes tiles, 21 in all.
-- **Focus** keeps notification banners away: for an hour, until tomorrow, or every day between two times. Add modes such as Movie, Sleep or Work. Each can let chosen apps through, and change the look, the desktop and Night Shift while it is on.
+- **Your own choice.** Edit controls adds, moves and removes tiles, 18 in all.
+- **Focus** keeps notification banners away: for an hour, until tomorrow, or every day between two times. Add modes such as Movie, Sleep or Work. Each can let chosen apps through, and change the look and the desktop while it is on.
 
 ![Control Center](docs/control.png)
 
@@ -129,7 +130,7 @@ A large clock over the wallpaper after power-on, sleep and the screen saver, wit
 
 Press **Up** in All apps until the menu bar opens. Left and Right move through it:
 
-- **The GlassDock menu:** About this TV, Settings, Recent apps, Close apps, Screen saver, Lock Screen and Sleep.
+- **The GlassDock menu:** About this TV, Settings, Recent apps, Close apps, Screen saver and Lock Screen.
 - **The app in focus:** Open, Move, Remove from Dock, App info and more.
 - **View** for the looks and Mission Control, and **Go** for Finder, All apps, Search and Inputs.
 - **The signs on the right:** notifications, Control Center, Wi-Fi, and the clock, which opens Notification Center.
@@ -141,7 +142,7 @@ Press **Up** in All apps until the menu bar opens. Left and Right move through i
 Press **Down** on the Dock. A glass search bar opens, and results appear while you type:
 
 - **Apps**, with the best match first and already chosen. The keyboard's search key opens it.
-- **Settings.** Type "sound", "wallpaper" or "sleep" and go straight there.
+- **Settings.** Type "sound", "wallpaper" or "language" and go straight there.
 - **Sums.** Type `12*7` or `200*15%` and read the answer.
 - **Play Store.** The last line looks for your words there.
 
@@ -182,7 +183,6 @@ Put up to 14 on screen, in any mix. The **widget gallery** shows each one live b
 - **Soft motion.** Panels spring open, one panel turns into the next, and apps grow out of their icon.
 - **Ten wallpapers**, each with a light and a dark version, and a dynamic one that follows the sky from morning to night.
 - **Photo slideshow.** Your pictures as a wallpaper that changes every 5 or 15 minutes, every hour or every day.
-- **Night Shift.** Warmer colours in the evening, by hand or on a schedule. Android gives most TVs no such setting, so GlassDock lays a see-through colour over the picture. Black areas look slightly brown, and it needs the Home button helper.
 - **Your own wallpapers.** Pick any picture on the TV, or [bring a whole folder](#your-own-wallpapers).
 - **Interface sounds**, if you like them. They are off at first.
 - **macOS-style icons, alerts, menus and banners**, and a shimmer while icons load.
@@ -191,10 +191,9 @@ Put up to 14 on screen, in any mix. The **widget gallery** shows each one live b
 
 ![Widgets in a corner, the Dock at the side](docs/side.png)
 
-### 🌙 Screen saver and sleep timer
+### 🌙 Screen saver
 
 - **Five screen savers:** a large clock over your dimmed wallpaper, a flip clock, moving colours, your photos, and your own videos without sound.
-- **Sleep timer.** Turns the TV off after 15, 30, 60 or 90 minutes. It warns you one minute before, and any button keeps the TV on.
 
 ![The screen saver](docs/saver.png)
 
@@ -214,9 +213,7 @@ Put up to 14 on screen, in any mix. The **widget gallery** shows each one live b
 | OK | Open |
 | Hold OK, or Menu | App options; more choices in Finder and Mission Control; Control Center on the Apps, Inputs and Settings icons |
 | Back | Close a panel |
-| Home | Back to GlassDock |
-| Home twice | Recent apps, or what you choose |
-| Hold Home | Control Center, or what you choose |
+| Home | Back to GlassDock, once the TV uses it as home screen |
 | Channel up, down | Next or previous desktop |
 | Red, green, yellow, blue | What you choose in Settings > Remote & Keyboard |
 | Hold Back, Play, or hold a coloured button | Nothing at first, or what you choose there |
@@ -234,25 +231,24 @@ You need a computer with [ADB](https://developer.android.com/tools/adb) on the s
 3. Pair once, with the code and port the TV shows: `adb pair <tv-ip>:<pairing-port>`
 4. Connect, with the port from the Wireless debugging page: `adb connect <tv-ip>:<port>`
 
-### Option 1: the ready APK
+### Option 1: by hand
 
-[Download the latest APK](https://github.com/janak-jivrani/glassdock-tv-launcher/releases/latest), then:
+The releases on GitHub hold the full version. Build this one with `./gradlew assembleRelease`, then:
 
 ```bash
-adb install -r GlassDock.apk
-adb shell pm grant app.glassdock android.permission.WRITE_SECURE_SETTINGS
-adb shell cmd package set-home-activity app.glassdock/.DockActivity
-adb shell am start -a android.intent.action.MAIN -c android.intent.category.HOME -n app.glassdock/.DockActivity
+adb install -r app/build/outputs/apk/release/app-release.apk
+adb shell cmd package set-home-activity app.glassdock.tv/app.glassdock.DockActivity
+adb shell am start -a android.intent.action.MAIN -c android.intent.category.HOME -n app.glassdock.tv/app.glassdock.DockActivity
 ```
 
-Then turn on **GlassDock Home button** in the TV's **Settings > Accessibility**. The Home button and the sleep timer need it.
+If Home still opens another screen, choose GlassDock in its own Settings > General > Use as home screen. Some TVs do not let you.
 
-### Option 2: build it yourself
+### Option 2: with the script
 
-This needs JDK 17 and the Android SDK (platform 34). The script tests, builds, installs and sets everything up, the Home button included:
+This needs JDK 17 and the Android SDK (platform 34). The script tests, builds, installs and starts it:
 
 ```bash
-git clone https://github.com/janak-jivrani/glassdock-tv-launcher.git
+git clone -b play-store https://github.com/janak-jivrani/glassdock-tv-launcher.git
 cd glassdock-tv-launcher
 scripts/install.sh <tv-ip>:<port>
 ```
@@ -270,7 +266,7 @@ An APK you build yourself has a different signature from the download. Android a
 Copy JPG, PNG or WebP files into GlassDock's folder. They then take the place of the painted wallpapers in Settings > Wallpaper:
 
 ```bash
-adb push my-pictures/. /sdcard/Android/data/app.glassdock/files/wallpapers/
+adb push my-pictures/. /sdcard/Android/data/app.glassdock.tv/files/wallpapers/
 ```
 
 Open Settings > Wallpaper once before you copy, so that GlassDock makes the folder. File names become the names in the list, and three kinds of names do more:
@@ -286,7 +282,7 @@ Open Settings > Wallpaper once before you copy, so that GlassDock makes the fold
 Settings > General > Backup keeps them in `Download/GlassDock` and in GlassDock's own folder. To bring one to another TV, copy it into that folder there and choose Restore a backup:
 
 ```bash
-adb push backup.txt /sdcard/Android/data/app.glassdock/files/backups/
+adb push backup.txt /sdcard/Android/data/app.glassdock.tv/files/backups/
 ```
 
 ### Remove
@@ -307,16 +303,13 @@ GlassDock has no analytics and no accounts, and sends nothing about you anywhere
 
 | Permission | Why |
 | --- | --- |
-| Accessibility helper | Answers the Home key, notices when the TV's own home screen opens, and runs the sleep timer. For Kids mode and Screen Time it also notices which app is in front. It cannot read the screen. |
 | Notification access | Optional, off at first. Shows notifications, badges and what is playing. |
-| `WRITE_SECURE_SETTINGS` | Optional, granted over ADB. Switches the helper back on if Android drops it, and selects the screen saver. |
 | `REQUEST_DELETE_PACKAGES` | Opens Android's own uninstall question. |
 | `KILL_BACKGROUND_PROCESSES` | Closes apps on Android 13 and older. |
 | `READ_MEDIA_IMAGES`, `READ_MEDIA_VIDEO` | Asked for only when you open Finder, choose a picture as wallpaper, a slideshow, the Photos widget, or videos as the screen saver. |
 | `INTERNET` | The weather and Send from phone, as described above. |
 | `WRITE_EXTERNAL_STORAGE` | Android 9 and older only: saves what you send from your phone. |
 | `ACCESS_NETWORK_STATE` | Shows the Wi-Fi symbol. |
-| `RECEIVE_BOOT_COMPLETED` | Checks the helper after power-on. |
 
 ## Questions
 
@@ -329,25 +322,19 @@ It is written for Android 8 and newer. So far it has been tested on one TV, a Sk
 <details>
 <summary><b>The TV's own home screen shows for a moment after power-on.</b></summary>
 
-That is normal. The TV starts its own screen first, and GlassDock takes over as soon as Android lets it.
+That is normal. The TV starts its own screen first, and GlassDock follows if the TV uses it as home screen.
 </details>
 
 <details>
 <summary><b>The screen saver never starts by itself.</b></summary>
 
-Choose it in Settings > Wallpaper > Screen saver. Then check that **Stay awake** is off in the TV's Developer options: it blocks every screen saver.
+Choose a style in Settings > Wallpaper > Screen saver, then GlassDock under Screen saver settings, if your TV has that page. Also check that **Stay awake** is off in the TV's Developer options: it blocks every screen saver.
 </details>
 
 <details>
-<summary><b>The sleep timer says it needs the helper.</b></summary>
+<summary><b>I forgot the PIN of the app lock or the Lock Screen.</b></summary>
 
-Turn on **GlassDock Home button** in the TV's Settings > Accessibility. The timer needs Android 9 or newer.
-</details>
-
-<details>
-<summary><b>I forgot the PIN of the app lock, the Lock Screen or Kids mode.</b></summary>
-
-Clear GlassDock's data in the TV's Settings > Apps, or run `adb shell pm clear app.glassdock`. That also resets your Dock, widgets, folders and wallpapers. Then turn on **GlassDock Home button** in Accessibility again.
+Clear GlassDock's data in the TV's Settings > Apps, or run `adb shell pm clear app.glassdock.tv`. That also resets your Dock, widgets, folders and wallpapers.
 </details>
 
 <details>
@@ -384,8 +371,10 @@ Android draws its own uninstall and permission questions. An app cannot restyle 
 - 🔧 **Pull requests** are welcome. Run the tests first.
 
 ```bash
-./gradlew testReleaseUnitTest assembleRelease
+./gradlew testReleaseUnitTest assembleRelease bundleRelease
 ```
+
+The App Bundle for Google Play is `app/build/outputs/bundle/release/app-release.aab`. `PlayTest.java` fails as soon as an accessibility service or a secure setting comes back, for example through a merge from `main`.
 
 | File | Holds |
 | --- | --- |
@@ -393,7 +382,7 @@ Android draws its own uninstall and permission questions. An app cannot restyle 
 | `Widgets.java` | The widget gallery |
 | `Wallpapers.java` | The painted wallpapers |
 | `SaverService.java`, `SaverActivity.java`, `Saver.java`, `Savers.java` | The screen savers |
-| `Photos.java`, `Plan.java` | The slideshow's pictures; the times of Focus and Night Shift |
+| `Photos.java`, `Plan.java` | The slideshow's pictures; the times of Focus |
 | `Spotlight.java` | Search |
 | `Sheet.java`, `Glass.java` | The glass windows, base of the next ones |
 | `ControlCenter.java`, `NoticeCenter.java`, `Switcher.java`, `About.java`, `PinPad.java` | Control Center, notifications, recent apps, About, PIN |
@@ -401,17 +390,16 @@ Android draws its own uninstall and permission questions. An app cannot restyle 
 | `Notices.java` | Notification access and what is playing |
 | `Pane.java` | Where everything lies on a page of the Settings window |
 | `Spaces.java`, `Stacks.java`, `Weather.java` | Desktops, widget stacks, the weather |
-| `Kids.java`, `Usage.java`, `ScreenTime.java`, `Shortcut.java` | Kids mode, Screen Time, Shortcuts |
+| `Shortcut.java` | Shortcuts |
 | `Mission.java`, `DockFolder.java` | Mission Control, folders in the Dock |
 | `Finder.java`, `QuickLook.java`, `Media.java`, `Film.java` | Finder, Quick Look, the list of pictures and videos, playing a video |
 | `Phone.java`, `PhoneSheet.java`, `Inbox.java`, `Qr.java`, `res/raw/phone.html` | Send from phone: the server, its window, saving files, the QR code, the page for the phone |
-| `Quick.java` | Actions of a button that also work in other apps |
+| `Quick.java` | Actions of a button that open no window |
 | `Controls.java`, `Focus.java` | The tiles of Control Center, the Focus modes |
 | `Backup.java`, `Files.java` | Backups |
 | `Folders.java`, `Lock.java`, `Look.java`, `Sounds.java` | Folders, app lock, accent colour, sounds |
 | `Glyphs.java` | The icons of menus and search |
 | `MacAlert.java` | Alerts with text and date fields |
-| `HomeService.java` | The Home button helper, the sleep timer and Night Shift |
 | `Text.java`, `res/values-*/phrases.xml` | Translations |
 | `Logic.java` | Rules without Android classes, covered by unit tests |
 
@@ -423,7 +411,7 @@ Your own builds are signed with your debug key. Use a private key before you han
 
 ## Licence and credits
 
-[MIT](LICENSE). The Home button approach started from [CleanYourTV](https://github.com/Gathin23/cleanyourtv) by Gathin (MIT). Weather data by [Open-Meteo.com](https://open-meteo.com) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). The typeface is [Inter](FONT-LICENSE-INTER.txt) (SIL Open Font License).
+[MIT](LICENSE). Weather data by [Open-Meteo.com](https://open-meteo.com) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). The typeface is [Inter](FONT-LICENSE-INTER.txt) (SIL Open Font License).
 
 GlassDock is an independent project, not affiliated with or endorsed by Apple or Google. macOS is a trademark of Apple Inc. Android TV and Google TV are trademarks of Google LLC. App icons in the screenshots belong to their owners.
 

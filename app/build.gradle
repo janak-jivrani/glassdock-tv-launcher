@@ -12,7 +12,8 @@ android {
     compileSdk 34
 
     defaultConfig {
-        applicationId 'app.glassdock'
+        // Its own id: the Play version and the full version from GitHub never replace each other.
+        applicationId 'app.glassdock.tv'
         minSdk 26
         targetSdk 34
         versionCode 8

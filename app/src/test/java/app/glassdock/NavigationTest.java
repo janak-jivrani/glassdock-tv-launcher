@@ -102,7 +102,7 @@ public class NavigationTest {
     }
 
     @Test public void theControlsSurviveEditingAndJunk() {
-        assertEquals(12, Controls.parse(null).size());
+        assertEquals(10, Controls.parse(null).size());
         assertEquals(Collections.emptyList(), Controls.parse(""));
         assertEquals(Arrays.asList("Sound", "Focus"), Controls.parse("Sound,nonsense,Focus,Sound"));
         for (String tile : Controls.ALL) {

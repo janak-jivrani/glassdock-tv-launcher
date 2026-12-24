@@ -6,11 +6,11 @@ import java.util.List;
 
 /** Which tiles Control Center has and how they fill its rows: two side by side, or one over the whole width. */
 final class Controls {
-    static final List<String> ALL = Arrays.asList("Wi-Fi", "Bluetooth", "Dark", "Night Shift", "Sound", "Focus", "Sleep timer",
+    static final List<String> ALL = Arrays.asList("Wi-Fi", "Bluetooth", "Dark", "Focus", "Sound",
             "Screen saver", "Notifications", "Recent apps", "Settings", "Now Playing", "Mission Control", "Finder", "Search",
-            "All apps", "Inputs", "Lock Screen", "Sleep", "Next desktop", "Send from phone");
+            "All apps", "Inputs", "Lock Screen", "Next desktop", "Send from phone");
     private static final List<String> WIDE = Arrays.asList("Sound", "Now Playing");
-    static final String STANDARD = String.join(",", ALL.subList(0, 12));
+    static final String STANDARD = String.join(",", ALL.subList(0, 10));
 
     private Controls() {
     }

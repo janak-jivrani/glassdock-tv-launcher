@@ -24,7 +24,7 @@ final class ControlCenter extends Sheet {
 
         void toggleDark();
 
-        /** Switches Focus or Night Shift, by its name. */
+        /** Switches Focus, by its name. */
         void toggle(String name);
 
         String network();
@@ -34,7 +34,6 @@ final class ControlCenter extends Sheet {
     }
 
     private static final float W = 640, PAD = 24, GAP = 16, TILE = 112, BUTTON = 58, MOST = 980;
-    private static final int[] TIMES = {0, 15, 30, 60, 90};
     private static final int USE = 0, EDIT = 1, ADD = 2;
 
     private final Host host;
@@ -42,7 +41,7 @@ final class ControlCenter extends Sheet {
     private final SharedPreferences prefs;
     private List<String> tiles;
     private List<List<String>> rows;
-    private int mode, row, col, minutes;
+    private int mode, row, col;
     private int act = -1;       // while editing, 0 or 1 on a tile that offers Move and Remove
     private boolean lifted;     // a tile that the arrows move
     private float scroll;
@@ -117,11 +116,6 @@ final class ControlCenter extends Sheet {
             case "Focus": {
                 Focus now = Focus.active(getContext());
                 return now == null ? "Off" : now.name;
-            }
-            case "Night Shift": return Plan.SHIFT.on(getContext()) ? "On" : "Off";
-            case "Sleep timer": {
-                int left = HomeService.sleepLeft();
-                return left == 0 ? "Off" : left + " min";
             }
             case "Notifications": {
                 int n = Notices.count();
@@ -240,19 +234,6 @@ final class ControlCenter extends Sheet {
                 later(this::refresh, 1200);
                 break;
             case "Focus": host.toggle(name); break;
-            case "Night Shift":
-                if (!HomeService.connected) dismiss();   // the home screen then says what is missing
-                host.toggle(name);
-                break;
-            case "Sleep timer": {
-                int i = HomeService.sleepLeft() == 0 ? 0 : Logic.clamp(minutes, 0, TIMES.length - 1);
-                minutes = (i + 1) % TIMES.length;
-                if (!HomeService.sleepAfter(TIMES[minutes])) {
-                    dismiss();
-                    host.openTile("No helper");
-                }
-                break;
-            }
             case "Sound":
                 if (!audio.isVolumeFixed()) {
                     audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_TOGGLE_MUTE, 0);
@@ -337,9 +318,8 @@ final class ControlCenter extends Sheet {
         else if (name.equals("Now Playing")) playing(c, x, y, w);
         else {
             boolean on = name.equals("Dark") ? host.isDark()
-                    : name.equals("Sleep timer") ? HomeService.sleepLeft() > 0
                     : name.equals("Focus") ? !state.equals("Off")
-                    : name.equals("Bluetooth") || name.equals("Night Shift") ? state.equals("On")
+                    : name.equals("Bluetooth") ? state.equals("On")
                     : name.equals("Wi-Fi") ? !state.equals("Offline")
                     : name.equals("Notifications") && Notices.allowed();
             Focus now = name.equals("Focus") && on ? Focus.active(getContext()) : null;

@@ -8,9 +8,9 @@ import java.util.List;
 final class Shortcut {
     static final int MAX = 20, STEPS = 8;
     /** Steps without a value of their own, and how they are shown. */
-    static final String[] PLAIN = {"focus1", "focus0", "shift1", "shift0", "light", "dark", "auto", "saver", "off"};
-    static final String[] NAMES = {"Turn on Focus", "Turn off Focus", "Turn on Night Shift", "Turn off Night Shift",
-            "Light", "Dark", "Auto", "Screen saver", "Sleep"};
+    static final String[] PLAIN = {"focus1", "focus0", "light", "dark", "auto", "saver"};
+    static final String[] NAMES = {"Turn on Focus", "Turn off Focus", "Light", "Dark", "Auto",
+            "Screen saver"};
 
     final int id;
     String name;
@@ -24,7 +24,7 @@ final class Shortcut {
 
     static boolean valid(String step) {
         return Arrays.asList(PLAIN).contains(step) || step.matches("volume=([0-9]|[1-9][0-9]|100)")
-                || step.matches("sleep=[1-9][0-9]{0,2}") || step.matches("space=[1-9][0-9]?")
+                || step.matches("space=[1-9][0-9]?")
                 || step.matches("app=[A-Za-z0-9_.]+") || step.matches("focus=[1-9][0-9]?");
     }
 
