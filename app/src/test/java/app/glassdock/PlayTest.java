@@ -34,6 +34,17 @@ public class PlayTest {
         }
     }
 
+    @Test public void thePrivacyPolicyCanBeOpened() throws IOException {
+        assertTrue(Files.exists(Paths.get("../PRIVACY.md")));
+        assertTrue(Policy.ADDRESS.endsWith("/PRIVACY.md"));
+        assertNotNull(Qr.of(Policy.ADDRESS));
+        for (String language : new String[]{"hi", "gu"}) {
+            String phrases = read(Paths.get("src/main/res/values-" + language + "/phrases.xml")).replace("\\'", "'");
+            for (String s : Policy.SHORT) assertTrue(s, phrases.contains(">" + s + "|"));
+            assertTrue(phrases.contains(">Privacy policy|"));
+        }
+    }
+
     @Test public void noTextNamesAMissingFeature() throws IOException {
         for (String file : new String[]{"src/main/java/app/glassdock/DockActivity.java", "src/main/java/app/glassdock/ControlCenter.java",
                 "src/main/res/values-hi/phrases.xml", "src/main/res/values-gu/phrases.xml"}) {

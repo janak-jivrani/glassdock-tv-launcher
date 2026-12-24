@@ -3093,6 +3093,8 @@ public class DockActivity extends Activity {
                     p.group(null);
                     tv(p, "Accounts", "Accounts");
                     tv(p, "Security", "Security");
+                    p.group(null);
+                    p.add("Privacy policy", () -> openTile("Privacy policy"), '\u203a');
                     show(p);
                     break;
                 }
@@ -3150,7 +3152,7 @@ public class DockActivity extends Activity {
             all.put("Interface sounds", to("Sound", "Interface sounds"));
             all.put("Close apps", this::showOpen);
             for (String name : new String[]{"Recent apps", "Control Center", "Edit controls", "About this TV", "Mission Control",
-                    "Finder", "Send from phone"}) all.put(name, () -> openTile(name));
+                    "Finder", "Send from phone", "Privacy policy"}) all.put(name, () -> openTile(name));
             for (String[] page : TV_PAGES) {
                 Intent i = tvPage(page[0]);
                 if (i != null && !all.containsKey(page[0])) all.put(page[0], () -> leave(i));
@@ -4165,6 +4167,7 @@ public class DockActivity extends Activity {
                     new About(getContext(), dark, () -> frosted,
                             () -> open(new Intent(Settings.ACTION_DEVICE_INFO_SETTINGS))).show();
                     break;
+                case "Privacy policy": new Policy(getContext(), dark, () -> frosted).show(); break;
                 case "Notifications": showNoticeCenter(); break;
                 case "Settings": showSettings(); break;
                 case "Screen saver": open(Saver.start(getContext())); break;

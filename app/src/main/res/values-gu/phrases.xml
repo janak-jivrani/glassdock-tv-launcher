@@ -1,6 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string-array name="phrases">
+        <item formatted="false">Privacy policy|ગોપનીયતા નીતિ</item>
+        <item formatted="false">No accounts, no adverts and no tracking.|કોઈ ખાતું નહીં, કોઈ જાહેરાત નહીં અને કોઈ ટ્રૅકિંગ નહીં.</item>
+        <item formatted="false">Your apps, pictures and settings stay on this TV.|તમારી ઍપ, ચિત્રો અને સેટિંગ આ ટીવી પર જ રહે છે.</item>
+        <item formatted="false">Only the weather goes online, once you choose a city.|શહેર પસંદ કર્યા પછી ફક્ત હવામાન માટે ઇન્ટરનેટ વપરાય છે.</item>
+        <item formatted="false">What you send from your phone stays in your home network.|ફોનથી મોકલેલું તમારા ઘરના નેટવર્કમાં જ રહે છે.</item>
+        <item formatted="false">For the full text, point your phone\'s camera at the code.|આખું લખાણ વાંચવા ફોનનો કૅમેરો કોડ પર રાખો.</item>
         <item formatted="false">The TV did not allow it|ટીવીએ પરવાનગી આપી નહીં</item>
         <item formatted="false">Turn on GlassDock in this list|આ યાદીમાં GlassDock ચાલુ કરો</item>
         <item formatted="false">Use as home screen|હોમ સ્ક્રીન બનાવો</item>

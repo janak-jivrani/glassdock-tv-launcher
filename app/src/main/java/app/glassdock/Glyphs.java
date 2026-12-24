@@ -89,7 +89,7 @@ final class Glyphs {
         add(BLUE, clock, "", "Date and time");
         add(BLUE, "O 12 12 8.6 M 8 10.4 L 16 10.4 M 12 10.4 L 12 13.4 L 9.8 17 M 12 13.4 L 14.2 17", "O 12 7.6 1.4",
                 "Accessibility", "Accessibility settings");
-        add(BLUE, "M 8.8 11 L 8.8 8.4 C 8.8 4.2 15.2 4.2 15.2 8.4 L 15.2 11", "R 6.4 10.8 17.6 19.2 2.2", "Security", "Privacy & Security");
+        add(BLUE, "M 8.8 11 L 8.8 8.4 C 8.8 4.2 15.2 4.2 15.2 8.4 L 15.2 11", "R 6.4 10.8 17.6 19.2 2.2", "Security", "Privacy & Security", "Privacy policy");
         add(GREEN, "O 12 12 8 M 12 8 L 12 15.8 M 8.9 12.8 L 12 15.9 L 15.1 12.8", "", "System update");
         add(GRAY, "O 12 12 8 M 12 11.4 L 12 16.4", "O 12 8 1.3", "About this TV", "Device details");
         // Screen saver, wallpaper and widgets
