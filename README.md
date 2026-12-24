@@ -297,6 +297,8 @@ The TV's own home screen takes over again.
 
 GlassDock has no analytics and no accounts, and sends nothing about you anywhere.
 
+The full text is in the [privacy policy](PRIVACY.md).
+
 **The one use of the internet is the weather.** Once you have chosen a city and a weather widget is on screen, GlassDock asks [Open-Meteo](https://open-meteo.com) for the forecast of that city, about every half hour. The search for a city sends the name you typed. Without a weather widget, GlassDock does not go online.
 
 **Send from phone** opens a small web server on the TV for your home network, only while its window is on screen. It takes pictures, videos and text and gives out nothing but its own page. Files are saved in Pictures/GlassDock and Movies/GlassDock.
