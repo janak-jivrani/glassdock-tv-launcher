@@ -34,14 +34,22 @@ final class Media {
     private Media() {
     }
 
-    static String[] permissions() {
-        return Build.VERSION.SDK_INT >= 33 ? new String[]{Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VIDEO}
-                : new String[]{Manifest.permission.READ_EXTERNAL_STORAGE};
+    /**
+     * Android 13 and newer: Google Play keeps the permissions for all pictures and videos to gallery apps. Without them Android
+     * lists only what this app saved itself, which is what came from the phone. Older versions show everything, once allowed.
+     */
+    static boolean onlyOwn(int sdk) {
+        return sdk >= 33;
     }
 
     static boolean allowed(Context c) {
-        for (String p : permissions()) if (c.checkSelfPermission(p) != PackageManager.PERMISSION_GRANTED) return false;
-        return true;
+        return onlyOwn(Build.VERSION.SDK_INT)
+                || c.checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    /** What the pictures in Android's index are called. */
+    static String source() {
+        return onlyOwn(Build.VERSION.SDK_INT) ? "Pictures from your phone" : "Pictures on this TV";
     }
 
     /** Newest first. */

@@ -28,10 +28,20 @@ public class PlayTest {
         for (Path file : files) {
             String s = read(file);
             for (String bad : new String[]{"AccessibilityService", "accessibilityservice", "WRITE_SECURE_SETTINGS", "Secure.put",
-                    "Global.put", "ACCESSIBILITY_OVERLAY", "SYSTEM_ALERT_WINDOW", "QUERY_ALL_PACKAGES", "HomeService"}) {
+                    "Global.put", "ACCESSIBILITY_OVERLAY", "SYSTEM_ALERT_WINDOW", "QUERY_ALL_PACKAGES", "HomeService", "READ_MEDIA_"}) {
                 assertFalse(file + ": " + bad, s.contains(bad));
             }
         }
+    }
+
+    @Test public void theStoreRulesForTvAreMet() throws IOException {
+        String manifest = read(Paths.get("src/main/AndroidManifest.xml")), build = read(Paths.get("build.gradle"));
+        assertTrue(manifest.contains("software.leanback\" android:required=\"true\""));
+        assertTrue(manifest.contains("READ_EXTERNAL_STORAGE\" android:maxSdkVersion=\"32\""));
+        assertTrue(manifest.contains("enableOnBackInvokedCallback=\"false\""));   // else Back is dead on Android 16
+        assertTrue(build.contains("targetSdk 36"));
+        assertFalse(Media.onlyOwn(32));
+        assertTrue(Media.onlyOwn(33));
     }
 
     @Test public void thePrivacyPolicyCanBeOpened() throws IOException {

@@ -215,7 +215,7 @@ final class Finder extends Sheet {
             float mid = (SIDE + W) / 2;
             Glyphs.symbol(c, sending() ? "Send from phone" : "Folder", mid - 60, 330, 120, dim);
             label(c, all == null ? "Looking\u2026" : sending() ? "Press OK to begin" : "Nothing here yet", mid, 510, 32, medium, fg, Paint.Align.CENTER, 0);
-            if (all != null) label(c, sending() ? "Scan a code with your phone and send photos, videos or text to this TV." : "Press OK to send some from your phone, or plug in a USB drive.", mid, 556, 24, regular, dim, Paint.Align.CENTER, W - SIDE - 80);
+            if (all != null) label(c, sending() ? "Scan a code with your phone and send photos, videos or text to this TV." : "Press OK to send some from your phone.", mid, 556, 24, regular, dim, Paint.Align.CENTER, W - SIDE - 80);
             return;
         }
         int rows = (shown.size() + COLS - 1) / COLS, first = Logic.clamp(Math.max(0, at) / COLS - 1, 0, Math.max(0, rows - ROWS));

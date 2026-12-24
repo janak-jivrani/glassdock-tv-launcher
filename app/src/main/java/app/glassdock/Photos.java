@@ -1,10 +1,8 @@
 package app.glassdock;
 
-import android.Manifest;
 import android.content.ContentUris;
 import android.content.Context;
 import android.content.SharedPreferences;
-import android.content.pm.PackageManager;
 import android.database.Cursor;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
@@ -28,15 +26,6 @@ final class Photos {
     private static final int MOST = 1000;
 
     private Photos() {
-    }
-
-    static String permission() {
-        return Build.VERSION.SDK_INT >= 33 ? Manifest.permission.READ_MEDIA_IMAGES
-                : Manifest.permission.READ_EXTERNAL_STORAGE;
-    }
-
-    static boolean allowed(Context c) {
-        return c.checkSelfPermission(permission()) == PackageManager.PERMISSION_GRANTED;
     }
 
     private static SharedPreferences prefs(Context c) {

@@ -72,7 +72,7 @@ The TV's own pages (Wi-Fi, picture, sound, Bluetooth, storage, accounts, accessi
 
 ### 📁 Finder and Quick Look
 
-- **Finder** shows the pictures and videos on the TV and on USB drives, by folder or newest first. It stands first in the Dock.
+- **Finder** shows the pictures and videos you sent from your phone, by folder or newest first. On Android 12 and older it also shows all others on the TV and on USB drives. It stands first in the Dock.
 - **Quick Look** opens them full screen. Left and Right go through the folder, and OK pauses a video.
 - **Hold OK** on a picture to make it the wallpaper, or on a video to make it the screen saver.
 
@@ -183,7 +183,7 @@ Put up to 14 on screen, in any mix. The **widget gallery** shows each one live b
 - **Soft motion.** Panels spring open, one panel turns into the next, and apps grow out of their icon.
 - **Ten wallpapers**, each with a light and a dark version, and a dynamic one that follows the sky from morning to night.
 - **Photo slideshow.** Your pictures as a wallpaper that changes every 5 or 15 minutes, every hour or every day.
-- **Your own wallpapers.** Pick any picture on the TV, or [bring a whole folder](#your-own-wallpapers).
+- **Your own wallpapers.** Send one from your phone, choose a file if your TV has a file picker, or [bring a whole folder](#your-own-wallpapers).
 - **Interface sounds**, if you like them. They are off at first.
 - **macOS-style icons, alerts, menus and banners**, and a shimmer while icons load.
 
@@ -308,7 +308,7 @@ The full text is in the [privacy policy](PRIVACY.md).
 | Notification access | Optional, off at first. Shows notifications, badges and what is playing. |
 | `REQUEST_DELETE_PACKAGES` | Opens Android's own uninstall question. |
 | `KILL_BACKGROUND_PROCESSES` | Closes apps on Android 13 and older. |
-| `READ_MEDIA_IMAGES`, `READ_MEDIA_VIDEO` | Asked for only when you open Finder, choose a picture as wallpaper, a slideshow, the Photos widget, or videos as the screen saver. |
+| `READ_EXTERNAL_STORAGE` | Android 12 and older only. Asked for when you open Finder, choose a picture as wallpaper, a slideshow, the Photos widget, or videos as the screen saver. |
 | `INTERNET` | The weather and Send from phone, as described above. |
 | `WRITE_EXTERNAL_STORAGE` | Android 9 and older only: saves what you send from your phone. |
 | `ACCESS_NETWORK_STATE` | Shows the Wi-Fi symbol. |

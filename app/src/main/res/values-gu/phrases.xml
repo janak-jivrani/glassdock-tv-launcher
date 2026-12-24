@@ -42,7 +42,7 @@
         <item formatted="false">Open Send from phone on the TV again|ટીવી પર "ફોનથી મોકલો" ફરી ખોલો</item>
         <item formatted="false">Press OK to begin|શરૂ કરવા OK દબાવો</item>
         <item formatted="false">Scan a code with your phone and send photos, videos or text to this TV.|ફોનથી કોડ સ્કૅન કરો અને આ ટીવી પર ફોટા, વિડિયો કે લખાણ મોકલો.</item>
-        <item formatted="false">Press OK to send some from your phone, or plug in a USB drive.|ફોનથી મોકલવા OK દબાવો, અથવા USB ડ્રાઇવ લગાવો.</item>
+        <item formatted="false">Press OK to send some from your phone.|ફોનથી મોકલવા OK દબાવો.</item>
         <item formatted="false">No pictures yet|હજી કોઈ ચિત્ર નથી</item>
         <item formatted="false">Send some from your phone|તમારા ફોનથી મોકલો</item>
         <item formatted="false">Media|મીડિયા</item>
@@ -66,12 +66,14 @@
         <item formatted="false">No access to pictures|ચિત્રોની પરવાનગી નથી</item>
         <item formatted="false">Allow it in App info to choose one.|પસંદ કરવા ઍપની માહિતીમાં પરવાનગી આપો.</item>
         <item formatted="false">Wallpaper|વૉલપેપર</item>
+        <item formatted="false">Pictures from your phone|તમારા ફોનનાં ચિત્રો</item>
+        <item formatted="false">Choose from files|ફાઇલોમાંથી પસંદ કરો</item>
         <item formatted="false">Pictures on this TV|આ ટીવીનાં ચિત્રો</item>
         <item formatted="false">My wallpaper|મારું વૉલપેપર</item>
         <item formatted="false">My picture|મારું ચિત્ર</item>
         <item formatted="false">Picture|ચિત્ર</item>
         <item formatted="false">No pictures found|કોઈ ચિત્ર મળ્યું નહીં</item>
-        <item formatted="false">Send one to the TV or plug in a USB drive.|ટીવી પર મોકલો અથવા USB ડ્રાઇવ લગાવો.</item>
+        <item formatted="false">Send one from your phone.|તમારા ફોનથી એક મોકલો.</item>
         <item formatted="false">Can\'t use this picture|આ ચિત્ર વાપરી શકાતું નથી</item>
         <item formatted="false">The file is damaged or of an unknown kind.|ફાઇલ બગડેલી છે અથવા અજાણ્યા પ્રકારની છે.</item>
         <item formatted="false">Memory|મેમરી</item>

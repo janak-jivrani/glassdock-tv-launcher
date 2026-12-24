@@ -326,26 +326,16 @@ public class DockActivity extends Activity {
         withPictures(view::showPictures);
     }
 
-    /** The same for Finder, which also shows videos. It opens with what it may see. */
-    private void withMedia(Runnable then) {
+    private Runnable granted;
+
+    /** Android 12 and older: asks for the pictures and videos if need be, then goes on; without permission it says so. */
+    private void withPictures(Runnable then) {
         if (Media.allowed(this)) {
             then.run();
             return;
         }
         granted = then;
-        requestPermissions(Media.permissions(), 3);
-    }
-
-    private Runnable granted;
-
-    /** Asks for the pictures on the TV if need be, then goes on; without permission it says so. */
-    private void withPictures(Runnable then) {
-        if (Photos.allowed(this)) {
-            then.run();
-            return;
-        }
-        granted = then;
-        requestPermissions(new String[]{Photos.permission()}, 1);
+        requestPermissions(new String[]{android.Manifest.permission.READ_EXTERNAL_STORAGE}, 1);
     }
 
     @Override
@@ -364,6 +354,7 @@ public class DockActivity extends Activity {
     protected void onActivityResult(int code, int result, Intent data) {
         super.onActivityResult(code, result, data);
         if (code == 2 && result == RESULT_OK && data != null && data.getData() != null) view.restore(Files.read(this, data.getData()));
+        if (code == 5 && result == RESULT_OK && data != null && data.getData() != null) view.pick(data.getData());
     }
 
     /** Icons drawn once into bitmaps: a rounded tile with its shadow baked in. */
@@ -1253,7 +1244,7 @@ public class DockActivity extends Activity {
         private void showSource(Runnable back) {
             int now = Photos.source(getContext());
             Popup p = panel("Pictures from", now, back);
-            p.add("Pictures on this TV", () -> withPictures(() -> setSource(Photos.TV, back)), now == Photos.TV ? '\u2713' : ' ');
+            p.add(Media.source(), () -> withPictures(() -> setSource(Photos.TV, back)), now == Photos.TV ? '\u2713' : ' ');
             p.add("Wallpapers folder", () -> setSource(Photos.FOLDER, back), now == Photos.FOLDER ? '\u2713' : ' ');
             show(p);
         }
@@ -1270,7 +1261,7 @@ public class DockActivity extends Activity {
                 if (!worker.isShutdown()) worker.execute(() -> {
                     boolean none = Photos.list(getContext()).isEmpty();
                     post(() -> {
-                        if (none) notice("No pictures found", "Send one to the TV or plug in a USB drive.");
+                        if (none) notice("No pictures found", "Send one from your phone.");
                         else then.run();
                     });
                 });
@@ -1279,11 +1270,11 @@ public class DockActivity extends Activity {
             else look.run();
         }
 
-        /** The newest pictures on the TV and its USB drives. The chosen one is copied, so the original may go. */
+        /** The newest pictures, and the TV's own window for files if it has one. The chosen one is copied, so the original may go. */
         void showPictures() {
             if (worker.isShutdown()) return;
             worker.execute(() -> {
-                Popup p = panel("Pictures on this TV", 0, () -> showWallpapers(0));
+                Popup p = panel(Media.source(), 0, () -> showWallpapers(0));
                 Uri table = MediaStore.Images.Media.EXTERNAL_CONTENT_URI;
                 try (Cursor q = getContentResolver().query(table, new String[]{MediaStore.Images.Media._ID,
                         MediaStore.Images.Media.DISPLAY_NAME}, null, null,
@@ -1297,8 +1288,13 @@ public class DockActivity extends Activity {
                 } catch (RuntimeException e) {
                     p.labels.clear();   // no permission, or the media store is not ready
                 }
+                Intent files = picker("image/*");
+                if (files != null) p.add("Choose from files", () -> {
+                    dismiss();
+                    pickFile(files, 5);
+                });
                 runOnUiThread(() -> {
-                    if (p.labels.isEmpty()) notice("No pictures found", "Send one to the TV or plug in a USB drive.");
+                    if (p.labels.isEmpty()) notice("No pictures found", "Send one from your phone.");
                     else show(p);
                 });
             });
@@ -4140,7 +4136,7 @@ public class DockActivity extends Activity {
             }
             switch (name) {
                 case "Mission Control": showMission(Spaces.at(spaces, prefs.getInt("space", 1))); break;
-                case "Finder": withMedia(this::showFinder); break;
+                case "Finder": withPictures(this::showFinder); break;
                 case "Send from phone": openPhone(null); break;
                 case "Quick Note": quickNote(); break;
                 case "Play or pause": case "Next track": case "Mute": case "Focus on or off": case "Light or dark":
@@ -4510,7 +4506,7 @@ public class DockActivity extends Activity {
                     else if (widgets.size() >= Logic.MAX_WIDGETS) return false;
                     else {
                         addWidget(id);
-                        if (id.equals("photos") && !Photos.allowed(getContext())) withPictures(HomeView.this::newPhotos);
+                        if (id.equals("photos") && !Media.allowed(getContext())) withPictures(HomeView.this::newPhotos);
                     }
                     return true;
                 }
@@ -4614,7 +4610,7 @@ public class DockActivity extends Activity {
             }, showing("photos") ? '1' : '0');
             p.group(null);
             int from = Logic.clamp(prefs.getInt("photos_from", 0), 0, 1);
-            String[] names = {"Pictures on this TV", "Wallpapers folder"};
+            String[] names = {Media.source(), "Wallpapers folder"};
             p.add("Pictures from", () -> drop(names, from, pick -> {
                 Runnable set = () -> {
                     prefs.edit().putInt("photos_from", pick).apply();
@@ -5424,17 +5420,27 @@ public class DockActivity extends Activity {
                 else notice("Backup saved", name);
             });
             p.add("Restore a backup", () -> showRestore(0), '\u203a');
-            Intent pick = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
-            ResolveInfo r = getPackageManager().resolveActivity(pick, 0);
-            if (r != null && !r.activityInfo.packageName.endsWith("stubs")) p.add("Restore from a file", () -> {
+            Intent pick = picker("*/*");
+            if (pick != null) p.add("Restore from a file", () -> {
                 dismiss();
-                try {
-                    startActivityForResult(pick, 2);
-                } catch (RuntimeException e) {
-                    notice("Can't open this", "The TV did not let GlassDock open it.");
-                }
+                pickFile(pick, 2);
             });
             show(p);
+        }
+
+        /** The TV's own window for choosing a file, which needs no permission; null on the many TVs without one. */
+        private Intent picker(String type) {
+            Intent pick = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(type);
+            ResolveInfo r = getPackageManager().resolveActivity(pick, 0);
+            return r == null || r.activityInfo.packageName.endsWith("stubs") ? null : pick;
+        }
+
+        private void pickFile(Intent pick, int code) {
+            try {
+                startActivityForResult(pick, code);
+            } catch (RuntimeException e) {
+                notice("Can't open this", "The TV did not let GlassDock open it.");
+            }
         }
 
         private void showRestore(int focus) {

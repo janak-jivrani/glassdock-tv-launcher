@@ -15,9 +15,10 @@ android {
         // Its own id: the Play version and the full version from GitHub never replace each other.
         applicationId 'app.glassdock.tv'
         minSdk 26
-        targetSdk 34
-        versionCode 9
-        versionName '1.7.1'
+        // What Google Play asks for. Nothing newer than API 34 is called, so compileSdk may stay lower.
+        targetSdk 36
+        versionCode 10
+        versionName '1.7.2'
     }
 
     signingConfigs {

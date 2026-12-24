@@ -15,7 +15,7 @@ GlassDock has no accounts, no adverts, no analytics and no tracking. We do not c
 | The list of installed apps | Showing your apps in the Dock, in All apps and in search |
 | Your settings: Dock, folders, widgets, wallpapers, notes, shortcuts, Focus modes, the chosen city | Showing your home screen the way you set it up |
 | Your PIN, if you choose one | App lock and Lock Screen. Only a salted hash is stored, not the PIN itself |
-| Pictures and videos | Finder, Quick Look, wallpapers, the slideshow, the Photos widget and the screen saver. GlassDock reads them only after you allow it, and does not upload them |
+| Pictures and videos | Finder, Quick Look, wallpapers, the slideshow, the Photos widget and the screen saver. On Android 13 and newer GlassDock sees only those you sent from your phone or chose yourself. On older versions it reads the others only after you allow it. It does not upload them |
 | Notifications and what is playing | Notification Center, badges and Now Playing. Off until you turn it on in the TV's settings. GlassDock does not save or send them |
 
 None of this is sent to us.
@@ -39,14 +39,13 @@ This feature opens a small web page on the TV for phones in your home network, o
 
 | Permission | Why |
 | --- | --- |
-| Pictures and videos | Finder, wallpapers, slideshow, Photos widget and video screen saver |
-| Storage (older Android versions) | The same, and saving what you send from your phone |
+| Storage (Android 12 and older only) | Finder, wallpapers, slideshow, Photos widget and video screen saver; on Android 9 and older also saving what you send from your phone |
 | Internet and network state | The weather, Send from phone and the Wi-Fi symbol |
 | Notification access (optional) | Notification Center, badges and Now Playing |
 | Uninstall requests | Opening Android's own uninstall question when you choose Uninstall |
 | Closing background apps | Close apps, on Android 13 and older |
 
-You can take back access to pictures, videos and notifications at any time in the TV's settings.
+You can take back access to storage and notifications at any time in the TV's settings.
 
 ## Keeping and deleting your data
 

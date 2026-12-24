@@ -1,15 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <uses-feature android:name="android.software.leanback" android:required="false" />
+    <uses-feature android:name="android.software.leanback" android:required="true" />
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- For the weather widgets (Weather.java), and to receive files from a phone at home while that window is open (Phone.java). -->
     <uses-permission android:name="android.permission.INTERNET" />
-    <!-- Asked for only when the owner opens Wallpaper > Pictures on this TV. -->
-    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
-    <!-- With the one above, asked for when the owner opens Finder. -->
-    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
+    <!-- Android 12 and older: asked for when the owner opens Finder or chooses a picture. Newer ones need none (Media.onlyOwn). -->
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
     <!-- Android 9 and older: asked for when the owner opens Send from phone. -->
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
@@ -94,8 +91,10 @@
         </intent>
     </queries>
 
+    <!-- Back stays an ordinary key: with target 36, Android 16 would otherwise no longer send it to the windows. -->
     <application
         android:allowBackup="false"
+        android:enableOnBackInvokedCallback="false"
         android:banner="@drawable/banner"
         android:icon="@drawable/icon"
         android:label="@string/app_name"

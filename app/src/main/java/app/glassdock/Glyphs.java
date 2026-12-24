@@ -101,7 +101,7 @@ final class Glyphs {
                 "Slideshow", "Wallpapers folder", "Pictures from");
         add(BLUE, clock, "", "Change picture");
         add(GREEN, "", "M 8.6 5.8 L 18.6 12 L 8.6 18.2 Z", "Start now");
-        add(GREEN, photo, "O 15.4 9.2 1.5", "Pictures on this TV");
+        add(GREEN, photo, "O 15.4 9.2 1.5", "Pictures on this TV", "Pictures from your phone");
         add(BLUE, tv, "R 6.4 7.8 11 13.6 1 R 13 7.8 17.6 13.6 1", "On screen", "Show on this desktop");
         add(GREEN, "O 12 12 8 M 12 8 L 12 16 M 8 12 L 16 12", "", "Make your own");
         add(ORANGE, clock, "", "Time", "Clock style", "Analog");
@@ -184,7 +184,7 @@ final class Glyphs {
         add(PINK, "M 15.4 9.6 L 20.2 14.4 M 20.2 9.6 L 15.4 14.4", "M 2.8 9.6 L 5.8 9.6 L 10.2 5.8 L 10.2 18.2 L 5.8 14.4 L 2.8 14.4 Z", "Mute");
         add(GREEN, "M 12 4 L 12 14 M 8.2 10.4 L 12 14.2 L 15.8 10.4 M 4.4 15 L 4.4 19.4 L 19.6 19.4 L 19.6 15", "", "Save a backup", "Backup");
         add(BLUE, "A 12 12.4 7.4 -60 300 M 12 8.4 L 12 12.6 L 15 14.2 M 8.4 3.6 L 8.6 6.6 L 5.6 7", "", "Restore a backup", "Restore",
-                "Restore from a file");
+                "Restore from a file", "Choose from files");
         // Mission Control, Focus modes, Finder, the Lock Screen and making things easier to see
         add(INK, "", "R 3 4.4 13.4 11.4 1.6 R 15 4.4 21 11.4 1.6 R 3 13 9 19.6 1.6 R 10.6 13 21 19.6 1.6", "Mission Control");
         add(BLUE, "", "M 3 17.8 L 3 6.6 C 3 5.4 3.8 4.6 5 4.6 L 9.2 4.6 L 11.4 7 L 19 7 C 20.2 7 21 7.8 21 9 L 21 17.8 C 21 19 20.2 19.6 19 19.6 "

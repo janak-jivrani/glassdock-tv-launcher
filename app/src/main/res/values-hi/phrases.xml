@@ -42,7 +42,7 @@
         <item formatted="false">Open Send from phone on the TV again|टीवी पर "फ़ोन से भेजें" फिर से खोलें</item>
         <item formatted="false">Press OK to begin|शुरू करने के लिए OK दबाएँ</item>
         <item formatted="false">Scan a code with your phone and send photos, videos or text to this TV.|फ़ोन से कोड स्कैन करें और इस टीवी पर फ़ोटो, वीडियो या टेक्स्ट भेजें।</item>
-        <item formatted="false">Press OK to send some from your phone, or plug in a USB drive.|फ़ोन से भेजने के लिए OK दबाएँ, या USB ड्राइव लगाएँ।</item>
+        <item formatted="false">Press OK to send some from your phone.|फ़ोन से भेजने के लिए OK दबाएँ।</item>
         <item formatted="false">No pictures yet|अभी कोई तस्वीर नहीं</item>
         <item formatted="false">Send some from your phone|अपने फ़ोन से भेजें</item>
         <item formatted="false">Media|मीडिया</item>
@@ -66,12 +66,14 @@
         <item formatted="false">No access to pictures|तस्वीरों की अनुमति नहीं है</item>
         <item formatted="false">Allow it in App info to choose one.|चुनने के लिए ऐप की जानकारी में अनुमति दें।</item>
         <item formatted="false">Wallpaper|वॉलपेपर</item>
+        <item formatted="false">Pictures from your phone|आपके फ़ोन की तस्वीरें</item>
+        <item formatted="false">Choose from files|फ़ाइलों में से चुनें</item>
         <item formatted="false">Pictures on this TV|इस टीवी की तस्वीरें</item>
         <item formatted="false">My wallpaper|मेरा वॉलपेपर</item>
         <item formatted="false">My picture|मेरी तस्वीर</item>
         <item formatted="false">Picture|तस्वीर</item>
         <item formatted="false">No pictures found|कोई तस्वीर नहीं मिली</item>
-        <item formatted="false">Send one to the TV or plug in a USB drive.|टीवी पर भेजें या USB ड्राइव लगाएँ।</item>
+        <item formatted="false">Send one from your phone.|अपने फ़ोन से एक भेजें।</item>
         <item formatted="false">Can\'t use this picture|यह तस्वीर काम नहीं करेगी</item>
         <item formatted="false">The file is damaged or of an unknown kind.|फ़ाइल ख़राब है या अनजान प्रकार की है।</item>
         <item formatted="false">Memory|मेमोरी</item>
